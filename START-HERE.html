@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en-AU"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>cygne élégant · iPhone update</title>
+<style>
+@font-face{font-family:Ballet;src:url('PetalStretch/Resources/Ballet_48pt-Regular.ttf')}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(150deg,#fff5f7,#fcf2ef);color:#492e3b;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+main{max-width:990px;margin:0 auto;padding:35px 22px}header{text-align:center;margin-bottom:34px}
+header img{width:108px;mix-blend-mode:multiply}h1,h2{font:normal 66px/1.15 Ballet,serif;margin:0}
+h2{font-size:44px;margin-bottom:18px}small{display:block;margin-top:12px;color:#975267;letter-spacing:.17em;font-size:11px;font-weight:600}
+.grid{display:grid;grid-template-columns:1fr 1.16fr;gap:24px}article{border-radius:28px;background:#fffeFC;padding:30px;border:1px solid #f0d8df}
+p,ol{margin:12px 0 0}ol{padding-left:22px}li{margin:0 0 13px;padding-left:5px}b{font-weight:600;color:#8e3a58}
+aside{background:#fff2f5;font-size:14px;line-height:1.6;padding:16px;border-radius:16px;margin-top:20px}
+.switch{display:flex;border-radius:16px;padding:4px;background:#f9ebef}button{cursor:pointer;flex:1;border:none;padding:12px;border-radius:13px;font:inherit;font-weight:600;font-size:15px;background:none;color:#774757}
+button[aria-pressed=true]{background:#a63d61;color:white}
+#flow{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0 0}
+figure{background:linear-gradient(145deg,#fffbf6,#fff2f6);border-radius:18px;margin:0;text-align:center;padding:10px 2px}
+figure img{height:110px;width:94%;object-fit:contain;mix-blend-mode:multiply}figcaption{font-size:14px;font-weight:500}figcaption span{display:block;font-size:12px;color:#9d3f5d;margin-bottom:5px}
+footer{display:flex;align-items:center;padding:25px 10px;gap:20px;font-size:15px}
+footer img{width:80px;mix-blend-mode:multiply}footer p{margin:0}
+@media(max-width:780px){.grid{grid-template-columns:1fr}main{max-width:540px;padding:20px 12px}h1{font-size:50px}h2{font-size:38px}article{padding:22px}footer img{display:none}figure img{height:90px}}
+</style></head><body>
+<main>
+<header><img alt="" src="PetalStretch/Assets.xcassets/Swan.imageset/Swan.png"><h1>cygne élégant</h1><small>IPHONE &nbsp; · &nbsp; VERSION 2.0</small></header>
+<div class="grid">
+<article>
+<h2>Update your app</h2>
+<ol>
+<li>Keep Petal Stretch installed. In the old app, use <b>Settings → Export all routines</b> and save the file. Journal history stays on the phone.</li>
+<li>On your Mac, open the unzipped <b>PetalStretch.xcodeproj</b> in Xcode. The project keeps its original name.</li>
+<li>Choose the PetalStretch target. Under <b>Signing &amp; Capabilities</b>, match the Team and Bundle Identifier from your previous project.</li>
+<li>Select your iPhone and press <b>⌘R</b>. Check your routines and history in cygne élégant. Import the backup only if needed, since it adds copies.</li>
+</ol>
+<aside>If you usually install an IPA, see <b>BUILD-IPA-READ-ME.md</b> in this folder. Keep the same installation method where possible.</aside>
+</article>
+<article>
+<h2>Lunge duet</h2>
+<div class="switch" aria-label="Side order" role="group"><button aria-pressed="false">By move</button><button aria-pressed="true">By side</button></div>
+<div id="flow" aria-live="polite"></div>
+<p>Try both orders above. In the app, open <b>Discover → Lunge duet</b> or change <b>Side order</b> in any routine. Each single hold ends a group.</p>
+</article>
+</div>
+<footer><img src="PetalStretch/Assets.xcassets/Sketch-custom.imageset/Sketch-custom.png" alt=""><p>Use <b>Discover → My moves</b> to save your favourite stretches. In a routine, tap <b>My moves &amp; illustrations</b> to add them and <b>Routine icon</b> to pick an emoji or symbol.</p></footer>
+</main>
+<script>
+const choices=document.querySelectorAll('button');
+function preview(grouped){
+  choices.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===grouped)));
+  const list=document.querySelector('#flow');list.replaceChildren();
+  (grouped?[0,1,2,3]:[0,2,1,3]).forEach((n,i)=>{
+    const pose=n%2?'reverseLunge':'forwardLunge';
+    const box=document.createElement('figure'),img=document.createElement('img'),label=document.createElement('figcaption');
+    img.src='PetalStretch/Assets.xcassets/Sketch-'+pose+'.imageset/Sketch-'+pose+'.png';img.alt='';
+    if(n>1)img.style.transform='scaleX(-1)';
+    label.innerHTML=(i+1)+'. '+(n%2?'Reverse':'Forward')+' lunge<span>'+(n>1?'Right':'Left')+' · 30s</span>';
+    box.append(img,label);list.append(box)
+  })
+}
+choices.forEach((b,i)=>b.onclick=()=>preview(i));preview(1)
+</script>
+</body></html>

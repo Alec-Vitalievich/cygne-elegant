@@ -1,0 +1,37 @@
+{
+  "format": "PetalStretch.routines",
+  "version": 1,
+  "routines": [
+    {
+      "id": "5176d5ae-7dad-4688-846f-3fc6ea9addab",
+      "name": "22-second timer check",
+      "subtitle": "Try the chimes, sides and transitions",
+      "symbol": "sparkles",
+      "steps": [
+        {
+          "id": "c49c9619-587e-4f43-893c-5c2400aae4c2",
+          "name": "Left / right check",
+          "seconds": 5,
+          "bothSides": true,
+          "area": "Upper body",
+          "pose": "sideBend",
+          "instructions": "Remain comfortable while checking the left and right timers."
+        },
+        {
+          "id": "69c60f8b-e078-4c2e-a7b4-95745d097511",
+          "name": "Finish cue",
+          "seconds": 5,
+          "bothSides": false,
+          "area": "Upper body",
+          "pose": "custom",
+          "instructions": "This is a timer test. Listen for the final chime."
+        }
+      ],
+      "rounds": 1,
+      "prepareSeconds": 3,
+      "restSeconds": 2,
+      "isFavorite": false,
+      "createdAt": 812332800.0
+    }
+  ]
+}
