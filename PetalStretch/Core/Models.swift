@@ -8,9 +8,27 @@ enum BodyArea: String, Codable, CaseIterable, Identifiable {
 enum Pose: String, Codable, CaseIterable, Identifiable {
     case custom, reach, shoulder, triceps, neck, chest, sideBend, hamstring, butterfly, calf, quad, figureFour, child, lunge, catCow
     case seatedTwist, seatedSide, seatedHamstring, standingFold, kneeChest, supineTwist, openBook, puppy, downDog, cobra, sphinx, pigeon, reclinedButterfly, wrist, forwardLunge, reverseLunge
+    case legSwings, hipRocks, skandasana, halfFrog, middleSplits, foldLunge, reverseQuad, frontSplits, swanArms, camel, pancake, arabesque, seal, extensions, bowLift, bentBridge, straightBridge
     var id: String { rawValue }
     var title: String {
         switch self {
+        case .legSwings: return "Leg swings"
+        case .hipRocks: return "Hip rock openers"
+        case .skandasana: return "Skandasana shifts"
+        case .halfFrog: return "Half frog"
+        case .middleSplits: return "Middle splits"
+        case .foldLunge: return "Forward fold lunge"
+        case .reverseQuad: return "Reverse quad stretch"
+        case .frontSplits: return "Front splits"
+        case .swanArms: return "Swan arms"
+        case .camel: return "Camel pose"
+        case .pancake: return "Pancake"
+        case .arabesque: return "Arabesque leg lift"
+        case .seal: return "Seal stretch"
+        case .extensions: return "Back extensions"
+        case .bowLift: return "Bow pose lift"
+        case .bentBridge: return "Bent-knee bridge"
+        case .straightBridge: return "Straight-knee bridge"
         case .custom: return "Ballet slippers (custom)"
         case .reach: return "Overhead reach"
         case .shoulder: return "Cross-body shoulder"
@@ -120,6 +138,8 @@ struct Preferences: Codable, Equatable {
     var beeps = true
     var countdown = true
     var voice = true
+    var englishVoiceID: String?
+    var speechRate: Double?
     var haptics = false
     var ambient = false
     var keepAwake = true
@@ -143,7 +163,7 @@ struct SessionRecord: Identifiable, Codable {
 }
 
 struct AppData: Codable {
-    var version = 4
+    var version = 5
     var routines: [Routine]
     var history: [SessionRecord] = []
     var preferences = Preferences()
@@ -160,9 +180,11 @@ struct AppData: Codable {
 
     /// One-time migration also fixes the tone for people who already installed v1.
     mutating func migrateToCurrentVersion() {
-        guard version < 4 else { return }
+        guard version < 5 else { return }
         if version == 1 { preferences.ambient = false; preferences.haptics = false }
-        version = 4
+        routines = routines.map { $0.matchingArtwork() }
+        savedMoves = savedMoves?.map { $0.matchingArtwork() }
+        version = 5
     }
 }
 

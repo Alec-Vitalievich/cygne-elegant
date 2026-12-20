@@ -13,6 +13,7 @@ final class SessionController: ObservableObject {
     private var timer: Timer?
     private var player: AVAudioPlayer?
     private var cue: AVAudioPlayer?
+    private var guideVoice: AVSpeechSynthesisVoice?
     private let speech = AVSpeechSynthesizer()
     private var trackURL: URL?
     private var buildTask: Task<Void, Never>?
@@ -52,6 +53,7 @@ final class SessionController: ObservableObject {
         guard !active else { isPresented = true; return }
         if let error = routine.validationError { message = error; return }
         self.store = store; prefs = store.data.preferences
+        guideVoice = prefs.voice ? EnglishVoice.selected(prefs.englishVoiceID, from: EnglishVoice.installed()) : nil
         result = nil; message = nil; lastPhaseID = nil; lastCountdown = nil
         clock = SessionClock(plan: SessionPlan(routine: routine)); isPresented = true
         preparing = true
@@ -137,11 +139,19 @@ final class SessionController: ObservableObject {
         guard clock?.isRunning == true else { return }
         if !isInBackground && changed && prefs.haptics { UINotificationFeedbackGenerator().notificationOccurred(.success) }
         if !prefs.ambient && !isInBackground && changed && prefs.beeps { playCue() }
-        if prefs.voice && !isInBackground {
+        if prefs.voice && !isInBackground, let guideVoice {
             speech.stopSpeaking(at: .immediate)
-            let text = phase.kind == .rest ? "Rest. Next, \(phase.step?.name ?? "stretch")\(phase.side.map { ", \($0) side" } ?? "")" : phase.spokenTitle
-            let utterance = AVSpeechUtterance(string: text)
-            utterance.rate = 0.47; utterance.volume = 0.8; speech.speak(utterance)
+            let words: String
+            switch phase.kind {
+            case .prepare: words = "Get ready."
+            case .rest:
+                let next = phase.step?.name ?? "your next move"
+                let side = phase.side.map { ", \($0.lowercased()) side" } ?? ""
+                words = phase.seconds < 4 ? "Rest." : "Up next. \(next)\(side)."
+            case .hold:
+                words = phase.spokenTitle + "."
+            }
+            speech.speak(EnglishVoice.utterance(words, voice: guideVoice, rate: prefs.speechRate))
         }
         updateNowPlaying()
     }

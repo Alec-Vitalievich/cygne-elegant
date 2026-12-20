@@ -117,7 +117,7 @@ struct StretchEditor: View {
                 }
                 Section {
                     StepVisualView(step: step).frame(height: 190).listRowBackground(Color.clear)
-                    if step.pose == .custom, step.photoData == nil, let suggestion = Catalog.suggestion(for: step.name) {
+                    if step.photoData == nil, let suggestion = Catalog.suggestion(for: step.name), suggestion.pose != step.pose {
                         Button { step.pose = suggestion.pose } label: { Label("Use \(suggestion.pose.title) illustration", systemImage: "sparkles") }
                     }
                     Picker("Illustration", selection: $step.pose) { ForEach(Pose.allCases) { Text($0.title).tag($0) } }

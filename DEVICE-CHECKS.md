@@ -9,3 +9,7 @@ Run **bash Scripts/check-on-mac.sh** in the unzipped folder for the model and ti
 5. Check a keyboard emoji, a symbol and the large card. Test large text and Reduce Motion. Open a routine with custom imagery and verify that personal images remain unmirrored.
 6. Export routines and saved moves. Import on a separate test installation to avoid duplicate routines. Try the older Examples/Timer-Check.json as a compatibility check.
 7. Check the quiet timer and optional background tone with the screen locked. Check headphone removal, call interruption, countdown sounds, reminders and journal completion on the physical device.
+
+8. Check Cygne Élégant, Silky legs, My routines and long titles in the player, detail page, routine cards and journal. Look at accents, swashes and descenders at both default and enlarged text sizes.
+9. With a Japanese system language, try automatic English and a selected English voice at two speeds. Check the preview and an active session.
+10. Export Lunge duet for Petal Stretch. Use a separate old installation to import the JSON. Check for four timed steps in left-left-right-right order and the same overall duration. Do not downgrade your main install to run this test.

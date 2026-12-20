@@ -75,7 +75,7 @@ invalid = Routine(steps: [StretchStep(seconds: 900, bothSides: true)], rounds: 1
 expect(invalid.validationError != nil, "Reject excessive total duration")
 expect(clockText(65) == "1:05" && clockText(-1) == "0:00", "Clock formatting")
 expect(durationText(90) == "1m 30s", "Duration formatting")
-expect(Catalog.entries.count == 30 && Set(Catalog.entries.map(\.id)).count == Pose.allCases.count - 1, "Unique illustrated catalog covers every pose")
+expect(Catalog.entries.count == 47 && Set(Catalog.entries.map(\.id)).count == Pose.allCases.count - 1, "Unique illustrated catalog covers every pose")
 expect(Catalog.suggestion(for: "hamstring stretch")?.pose == .hamstring, "Familiar name suggestion")
 expect(Catalog.suggestion(for: "My unusual custom movement") == nil, "Unknown names do not invent poses")
 for template in Catalog.templates {
@@ -99,7 +99,7 @@ legacy.version = 1
 legacy.preferences.ambient = true
 legacy.preferences.haptics = true
 legacy.migrateToCurrentVersion()
-expect(legacy.version == 4 && !legacy.preferences.ambient && !legacy.preferences.haptics, "Existing installs migrate to quiet mode")
+expect(legacy.version == 5 && !legacy.preferences.ambient && !legacy.preferences.haptics, "Existing installs migrate to quiet mode")
 expect(legacy.routines == original.routines && legacy.history[0].id == original.history[0].id, "Migration preserves routines and history")
 legacy.preferences.ambient = true
 legacy.preferences.haptics = true
@@ -109,7 +109,7 @@ var previousVersion = original
 previousVersion.version = 2
 previousVersion.preferences.ambient = true
 previousVersion.migrateToCurrentVersion()
-expect(previousVersion.version == 4 && previousVersion.preferences.ambient, "Version 2 upgrades preserve explicit sound preferences")
+expect(previousVersion.version == 5 && previousVersion.preferences.ambient, "Version 2 upgrades preserve explicit sound preferences")
 expect(Catalog.suggestion(for: "seated hamstring stretch")?.pose == .seatedHamstring, "Specific name beats generic hamstring suggestion")
 expect(Catalog.suggestion(for: "reclined butterfly stretch")?.pose == .reclinedButterfly, "Specific butterfly illustration")
 expect(WebLink.url("www.youtube.com/watch?v=abcdefghijk")?.scheme == "https", "Normalize pasted scheme-less link")
@@ -191,4 +191,40 @@ let oldData = try JSONEncoder().encode(existing)
 var v3 = try JSONDecoder().decode(AppData.self, from: oldData)
 v3.migrateToCurrentVersion()
 expect(v3.moves.isEmpty && v3.routines == original.routines && v3.history.first?.id == original.history.first?.id, "Preserve v3 data")
-print("PASS: \(checks) core assertions including side order, timer, moves, backup and audio.")
+
+expect(Catalog.suggestion(for: "Scandanasa swift")?.pose == .skandasana, "Search spelling variation")
+expect(Catalog.suggestion(for: "Forward fold lunge")?.pose == .foldLunge, "Half split is not the standing fold")
+expect(Catalog.suggestion(for: "Forward lunge")?.pose == .forwardLunge, "Keep the original lunge")
+expect(Catalog.suggestion(for: "reverse quad stretch")?.pose == .reverseQuad, "Match the rear quad lunge")
+expect(Catalog.suggestion(for: "bridge with straightened knees")?.pose == .straightBridge, "Find straight bridge")
+expect(Catalog.suggestion(for: "bridge with bent knees")?.pose == .bentBridge, "Find bent bridge")
+let petal = try RoutineArchive.forPetalStretch([duo, routine])
+expect(petal.version == 2 && petal.savedMoves == nil, "Original Petal Stretch header")
+expect(petal.routines[0].steps.map(\.name) == labels, "Export preserves staggered group order")
+expect(petal.routines[0].steps.allSatisfy { !$0.bothSides && $0.pose == .custom }, "Old app recognises every converted step")
+expect(petal.routines[0].totalSeconds == duo.totalSeconds && petal.routines[0].validationError == nil, "Legacy duration and validation")
+expect(petal.routines[1] == routine, "Existing compatible routine remains unchanged")
+let oldBytes = try JSONEncoder().encode(petal)
+let petalImport = try RoutineArchive.readTransfer(oldBytes)
+expect(petalImport.routines.map(\.totalSeconds) == [duo.totalSeconds, routine.totalSeconds], "Import both routines")
+let v1Bytes = try JSONEncoder().encode(RoutineArchive(version: 1, routines: [legacyRoutine]))
+let v1Import = try RoutineArchive.readTransfer(v1Bytes)
+expect(v1Import.routines.first == legacyRoutine, "Accept legacy v1")
+var overridden = StretchStep(name: "Forward fold lunge", seconds: 50, bothSides: true, pose: .forwardLunge, instructions: "My cue")
+overridden.photoData = Data([1, 2, 3])
+let updatedArt = overridden.matchingArtwork()
+expect(updatedArt.pose == .foldLunge && updatedArt.instructions == "My cue" && updatedArt.photoData == overridden.photoData && updatedArt.seconds == 50, "Keep user cues and timer")
+var v4 = AppData(version: 4, routines: [Routine(steps: [overridden])])
+v4.migrateToCurrentVersion()
+expect(v4.version == 5 && v4.routines.first?.steps.first == updatedArt, "Upgrade existing illustration")
+var invalidTransfer = petal
+invalidTransfer.version = 99
+let futureBytes = try JSONEncoder().encode(invalidTransfer)
+expect((try? RoutineArchive.readTransfer(futureBytes)) == nil, "Reject unsupported transfer versions")
+let oversized = Routine(steps: (0..<51).map { _ in StretchStep(seconds: 5, bothSides: true) }, groupSides: true)
+expect((try? RoutineArchive.forPetalStretch([oversized])) == nil, "Never truncate large grouped sequences")
+if let fixture = CommandLine.arguments.dropFirst().first {
+    let importedFixture = try RoutineArchive.readTransfer(Data(contentsOf: URL(fileURLWithPath: fixture)))
+    expect(importedFixture.routines.first?.totalSeconds == 22, "Read original Petal Stretch sample export")
+}
+print("PASS: \(checks) assertions covering timers, library, migration, exports and audio.")

@@ -10,6 +10,7 @@ struct RoutineDetailView: View {
     @State private var edit = false
     @State private var confirmDelete = false
     @State private var exporting = false
+    @State private var exportFile: RoutineDocument?
     @State private var visualCue: VisualCue?
     private var routine: Routine? { store.data.routines.first { $0.id == routineID } }
 
@@ -20,7 +21,7 @@ struct RoutineDetailView: View {
                     VStack(alignment: .leading, spacing: 22) {
                         StepVisualView(step: routine.steps.first ?? StretchStep()).frame(height: 210)
                         VStack(alignment: .leading, spacing: 8) {
-                            HStack(spacing: 12) { RoutineIconView(routine: routine, size: 32); Text(routine.name).font(.ballet(41)).foregroundStyle(Petal.ink) }
+                            HStack(spacing: 12) { RoutineIconView(routine: routine, size: 32); BalletHeading(routine.name, 41).fixedSize(horizontal: false, vertical: true) }
                             Text(routine.subtitle).foregroundStyle(Petal.muted)
                         }
                         HStack { Pill(text: durationText(routine.totalSeconds), symbol: "clock"); Pill(text: "\(routine.rounds) round\(routine.rounds == 1 ? "" : "s")"); Pill(text: "\(routine.restSeconds)s rest") }
@@ -43,7 +44,7 @@ struct RoutineDetailView: View {
                     }.padding(22)
                 }.background(Petal.background)
                     .sheet(isPresented: $edit) { RoutineEditor(routine: routine) }
-                    .fileExporter(isPresented: $exporting, document: RoutineDocument(routines: [routine]), contentType: .json, defaultFilename: "Cygne-Elegant-Routine") { result in if case .failure(let error) = result { store.errorMessage = error.localizedDescription } }
+                    .fileExporter(isPresented: $exporting, document: exportFile, contentType: .json, defaultFilename: exportFile?.archive.version == 2 ? "Petal-Stretch-Routine" : "Cygne-Elegant-Routine") { result in if case .failure(let error) = result { store.errorMessage = error.localizedDescription } }
             } else { ContentUnavailableView("Routine removed", systemImage: "leaf") }
         }
         .navigationBarTitleDisplayMode(.inline)
@@ -54,7 +55,14 @@ struct RoutineDetailView: View {
                     Button("Edit routine", systemImage: "pencil") { edit = true }
                     Button("Toggle favourite", systemImage: "heart") { store.favorite(routineID) }
                     Button("Duplicate", systemImage: "plus.square.on.square") { if let routine { store.upsert(routine.duplicated()) } }
-                    Button("Export routine", systemImage: "square.and.arrow.up") { exporting = true }
+                    Button("Export routine", systemImage: "square.and.arrow.up") {
+                        if let routine { exportFile = RoutineDocument(routines: [routine]); exporting = true }
+                    }
+                    Button("Export for Petal Stretch", systemImage: "arrow.up.doc") {
+                        guard let routine else { return }
+                        do { exportFile = try RoutineDocument(petalRoutines: [routine]); exporting = true }
+                        catch { store.errorMessage = error.localizedDescription }
+                    }
                     Button("Delete routine", systemImage: "trash", role: .destructive) { confirmDelete = true }
                 } label: { Image(systemName: "ellipsis.circle") }
             }

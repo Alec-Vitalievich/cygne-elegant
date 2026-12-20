@@ -1,6 +1,20 @@
-# cygne élégant · 2.0
+# Cygne Élégant · 2.1
 
-Open **START-HERE.html** for the illustrated update guide and side-order preview. The target and project are still called PetalStretch. The iPhone display name is **cygne élégant**. The project targets iOS 17 or later. No third-party dependencies are needed.
+Open **START-HERE.html** for the illustrated update guide and side-order preview. The target and project are still called PetalStretch. The iPhone display name is **Cygne Élégant**. The project targets iOS 17 or later. No third-party dependencies are needed.
+
+## Moving routines between apps
+
+Keep your existing installation until you have checked your data. Save a JSON backup before updating. Reuse the same signing team and bundle identifier. The app keeps the original PetalStretch storage path.
+
+- **Petal Stretch to Cygne** — In Petal Stretch, choose **Settings → Export all routines** and save to Files. In Cygne Élégant use **Settings → Import Cygne or Petal Stretch JSON**, choose the file and confirm. Skip this if an in-place update already shows your routines. Import adds new copies.
+- **Cygne to Petal Stretch** — Use **Export for Petal Stretch** in Settings or on the routine’s menu. In Petal Stretch, choose **Settings → Import routines**. New poses appear as custom moves in Petal Stretch. Side groups become separate left/right steps in the original order where necessary. Large transfers must fit the older app’s limits of 100 steps per routine, 200 routines and 50 MB. Saved moves, history and preferences are excluded.
+- **Cygne to Cygne** — Use **Export routines & moves** to retain the full library. Routine exports do not include journal entries or preferences.
+
+## Voice and illustrations
+
+Turn on **Speak stretch names on screen** under Settings. Choose an installed English voice and try **Preview voice**. Automatic favours Australian English and ranks Premium above Enhanced above Standard within a region. Speed changes apply to the next routine. If a preferred voice is missing the app picks another English voice.
+
+Discover contains all 47 illustrated moves. Forward fold lunge is the kneeling half split. Forward lunge remains its own move. Matching custom names receive illustrations on upgrade, while existing photos and image links still take priority. The drawings are visual cues for familiar movements. Use your teacher’s guidance for advanced variations.
 
 ## Using the update
 
@@ -13,6 +27,6 @@ Open **START-HERE.html** for the illustrated update guide and side-order preview
 
 ## Project details
 
-The original data path and archive identifier remain in place. This version reads earlier routine files and upgrades local data to version 4. Export format 3 stores optional saved moves and side grouping. An older build may not read the new data. Background behaviour and sound controls are described in Settings.
+The original data path and archive identifier remain in place. This version reads earlier routine files and upgrades local data to version 5. Export format 3 stores optional saved moves and side grouping. An older build may not read the new data. Background behaviour and sound controls are described in Settings.
 
-The icon uses the supplied swan drawing. The 30 exercise illustrations and slipper motif were generated for this update. Ballet 48pt Regular is included with its licence in PetalStretch/Resources/OFL.txt. The project generator is only for source maintenance and regenerates project settings, including the default bundle identifier.
+The new icon was redrawn from the swan sketch. This release adds 17 illustrated moves to the original 30. Both ends of the leg swing are shown. Ballet 48pt Regular is included with its licence in PetalStretch/Resources/OFL.txt. The project generator is only for source maintenance and regenerates project settings, including the default bundle identifier.

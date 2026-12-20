@@ -2,7 +2,7 @@
 
 # Cygne Élégant
 
-**iPhone · iOS 17+ · SwiftUI · v2.0.0**  
+**iPhone · iOS 17+ · SwiftUI · v2.1.1**  
 [Interactive preview](https://alec-vitalievich.github.io/cygne-elegant/) · [BariStore & updates](https://alec-vitalievich.github.io/cygne-elegant/#install) · [Download source ZIP](https://github.com/Alec-Vitalievich/cygne-elegant/archive/refs/heads/main.zip) · [Install](#install) · [User guide](GUIDE.md) · [Release notes](CHANGELOG.md)
 
 Build a stretching routine from illustrated moves, then let the timer cue the next hold, rest or side. Choose how long to stay in each position and how to order the two sides.
@@ -11,7 +11,7 @@ Build a stretching routine from illustrated moves, then let the timer cue the ne
 
 In **Discover**, select **Lunge duet** to create an editable copy. Preview one round with **By side** selected. You’ll see forward and reverse lunges on the left before moving to the right. Switch to **By move** to alternate sides after each exercise.
 
-- **Build a library.** Start with 30 illustrated moves or save your own notes and photos for later routines.
+- **Build a library.** Start with 47 illustrated moves or save your own notes and photos for later routines.
 - **Set the pace.** Choose preparation time, holds, transitions and rounds. Try the [22-second timer check](Examples/Timer-Check.json) to test the cues.
 - **Record a session.** Keep a journal and export routines to share with a friend.
 
@@ -38,3 +38,8 @@ Routines and session history are stored locally. **Settings → Export routines 
 Open **START-HERE.html** locally for an illustrated tour. Run `bash Scripts/run-core-tests.sh` for core checks. Test device features separately.
 
 [IPA guide](BUILD-IPA-READ-ME.md) · [Device checks](DEVICE-CHECKS.md) · [Report a bug](https://github.com/Alec-Vitalievich/cygne-elegant/issues/new/choose) · [Usage rights](RIGHTS.md)
+
+
+## Publishing updates
+
+A push to main that raises the Xcode marketing version triggers the release workflow. Increase the build number too. Use the commit subject for public release notes. The workflow runs core tests, builds the unsigned device IPA, uploads a versioned GitHub Release and verifies the download before updating the BariStore feed. Existing versions are skipped. To retry after a fix, choose Actions → Publish to BariStore → Run workflow on main.

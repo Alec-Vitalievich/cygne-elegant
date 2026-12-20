@@ -52,7 +52,7 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
             let next = plan.phases.first { $0.id == phase.id + 1 }
             let content = UNMutableNotificationContent()
             content.title = next?.spokenTitle ?? "Your session has finished"
-            content.body = next.map { "\($0.seconds) seconds · \(plan.routine.name)" } ?? "Open cygne élégant to save how you felt."
+            content.body = next.map { "\($0.seconds) seconds · \(plan.routine.name)" } ?? "Open Cygne Élégant to save how you felt."
             if sounds { content.sound = UNNotificationSound(named: UNNotificationSoundName(rawValue: "chime.wav")) }
             let interval = phase.end - elapsed - Date().timeIntervalSince(scheduledAt)
             guard interval > 0.1 else { continue }

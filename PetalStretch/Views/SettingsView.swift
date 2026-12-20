@@ -1,3 +1,4 @@
+import UIKit
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -7,6 +8,7 @@ struct SettingsView: View {
     @State private var reminderDate = Date()
     @State private var reminderBusy = false
     @State private var exporting = false
+    @State private var exportFile: RoutineDocument?
     @State private var importing = false
     @State private var imported: [Routine] = []
     @State private var importedMoves: [StretchStep] = []
@@ -23,6 +25,7 @@ struct SettingsView: View {
                 Toggle("Gentle haptics on screen", isOn: $store.data.preferences.haptics)
                 Toggle("Keep screen awake", isOn: $store.data.preferences.keepAwake)
             } header: { Text("Your timer") } footer: { Text("Timer preferences apply to the next session. Chimes follow media volume, including when your phone is in Silent mode.") }
+            if store.data.preferences.voice { VoiceOptions() }
             Section {
                 Toggle("Background tone & media controls (optional)", isOn: $store.data.preferences.ambient)
                 Text("Off by default: stretches are quiet between transition cues. Enable this only if you want a continuous audible tone and lock-screen media controls.")
@@ -39,15 +42,20 @@ struct SettingsView: View {
                 Button("Open iPhone notification settings") { if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) } }
             } header: { Text("Make a little space") } footer: { Text("Tap Apply reminder after changing its time or turning it on. Turning it off cancels the existing reminder immediately.") }
             Section {
-                Button { exporting = true } label: { Label("Export routines & moves", systemImage: "square.and.arrow.up") }.disabled(store.data.routines.isEmpty && store.data.moves.isEmpty)
-                Button { importing = true } label: { Label("Import routines & moves", systemImage: "square.and.arrow.down") }
-                Text("Export saves a JSON file with routines, saved moves, notes and any stretch photos. Import adds new copies without replacing existing routines. Journal history and settings are not included.").font(.caption).foregroundStyle(Petal.muted)
+                Button { exportFile = RoutineDocument(routines: store.data.routines, savedMoves: store.data.moves); exporting = true } label: { Label("Export routines & moves", systemImage: "square.and.arrow.up") }.disabled(store.data.routines.isEmpty && store.data.moves.isEmpty)
+                Button {
+                    do { exportFile = try RoutineDocument(petalRoutines: store.data.routines); exporting = true }
+                    catch { notice = error.localizedDescription }
+                } label: { Label("Export for Petal Stretch", systemImage: "arrow.up.doc") }
+                .disabled(store.data.routines.isEmpty)
+                Button { importing = true } label: { Label("Import Cygne or Petal Stretch JSON", systemImage: "square.and.arrow.down") }
+                Text("Import adds copies. Use the regular export to keep saved moves and illustrations. Petal Stretch receives routines only, with grouped sides as labelled steps and newer poses as custom moves. Neither format includes your journal or settings.").font(.caption).foregroundStyle(Petal.muted)
             } header: { Text("Keep & share") }
-            Section("About cygne élégant") {
+            BariStoreUpdates()
+            Section("About Cygne Élégant") {
                 Text("Made for gentle routines, personal timers and a little everyday consistency.")
                 Text("Your routines, selected photos and journal are saved locally. Linked images load from their original websites, and web/video references open when tapped. No account is required. Export a copy before deleting the app or changing its bundle identifier.").font(.footnote).foregroundStyle(Petal.muted)
                 Link("General stretching guidance · NHS", destination: URL(string: "https://www.nhs.uk/live-well/exercise/how-to-stretch-after-exercising/")!)
-                LabeledContent("Version", value: "2.0.0")
             }
             Section { Button("Clear session history", role: .destructive) { clearHistory = true }.disabled(store.data.history.isEmpty) }
         }
@@ -60,7 +68,7 @@ struct SettingsView: View {
             store.save()
             if old.reminderEnabled && !new.reminderEnabled { Task { try? await NotificationService.shared.scheduleReminder(new) } }
         }
-        .fileExporter(isPresented: $exporting, document: RoutineDocument(routines: store.data.routines, savedMoves: store.data.moves), contentType: .json, defaultFilename: "Cygne-Elegant-Routines") { result in
+        .fileExporter(isPresented: $exporting, document: exportFile, contentType: .json, defaultFilename: exportFile?.archive.version == 2 ? "Petal-Stretch-Routines" : "Cygne-Elegant-Routines") { result in
             switch result { case .success: notice = "Your routines have been exported."; case .failure(let error): notice = error.localizedDescription }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
@@ -79,7 +87,7 @@ struct SettingsView: View {
         .confirmationDialog("Clear all session history?", isPresented: $clearHistory, titleVisibility: .visible) {
             Button("Clear history", role: .destructive) { store.data.history = []; store.save() }
         } message: { Text("This removes your journal, streak and progress totals. Your routines stay saved.") }
-        .alert("cygne élégant", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) { Button("OK") { notice = nil } } message: { Text(notice ?? "") }
+        .alert("Cygne Élégant", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) { Button("OK") { notice = nil } } message: { Text(notice ?? "") }
     }
     private func applyReminder() {
         let parts = Calendar.current.dateComponents([.hour, .minute], from: reminderDate)
@@ -90,6 +98,74 @@ struct SettingsView: View {
             defer { reminderBusy = false }
             do { try await NotificationService.shared.scheduleReminder(store.data.preferences); notice = store.data.preferences.reminderEnabled ? "Your daily reminder is set." : "Your reminder is turned off." }
             catch { notice = error.localizedDescription }
+        }
+    }
+}
+
+// Only contacts the public release feed when the user asks.
+private struct PublishedVersions: Decodable {
+    struct App: Decodable {
+        struct Release: Decodable { let version: String }
+        let bundleIdentifier: String
+        let versions: [Release]
+    }
+    let apps: [App]
+}
+
+@MainActor
+private struct BariStoreUpdates: View {
+    private let source = "https://raw.githubusercontent.com/Alec-Vitalievich/cygne-elegant/gh-pages/source.json"
+    private let bundle = "com.jan.petalstretch"
+    private let current = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+    @State private var checking = false
+    @State private var message = ""
+    @State private var available = false
+
+    var body: some View {
+        Section {
+            LabeledContent("Installed version", value: current)
+            Button(checking ? "Checking…" : "Check for updates") {
+                Task { await check() }
+            }.disabled(checking)
+            if !message.isEmpty { Text(message).font(.footnote) }
+            if available {
+                Button("Open in BariStore") {
+                    let command = "baristore open sourceapp " + source + " " + bundle
+                    let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-._~"))
+                    if let escaped = command.addingPercentEncoding(withAllowedCharacters: allowed),
+                       let url = URL(string: "ashell://" + escaped) {
+                        UIApplication.shared.open(url) { opened in
+                            if !opened { message = "Open BariStore and add the source from the installation guide." }
+                        }
+                    }
+                }
+            }
+            Link("Installation guide", destination: URL(string: "https://alec-vitalievich.github.io/cygne-elegant/#install")!)
+        } header: { Text("App updates") }
+          footer: { Text("Checks GitHub on request. Back up first and keep your existing signing team and app ID in BariStore.") }
+    }
+
+    private func check() async {
+        checking = true
+        available = false
+        message = ""
+        defer { checking = false }
+        do {
+            let request = URLRequest(url: URL(string: source)!, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
+            let (data, response) = try await URLSession.shared.data(for: request)
+            guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+            let feed = try JSONDecoder().decode(PublishedVersions.self, from: data)
+            guard let latest = feed.apps.first(where: { $0.bundleIdentifier == bundle })?.versions.first?.version else {
+                message = "No IPA has been published yet."
+                return
+            }
+            guard latest.range(of: #"^[0-9]+\.[0-9]+\.[0-9]+$"#, options: .regularExpression) != nil else {
+                throw URLError(.cannotParseResponse)
+            }
+            available = latest.compare(current, options: .numeric) == .orderedDescending
+            message = available ? "Version \(latest) is available." : "No newer version is available."
+        } catch {
+            message = "Couldn’t check for updates. Try again later or check BariStore."
         }
     }
 }

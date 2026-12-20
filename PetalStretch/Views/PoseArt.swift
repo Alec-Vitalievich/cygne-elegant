@@ -27,10 +27,15 @@ struct PoseArt: View {
                                 withAnimation(nil) { expanded = false }
                             }
                         }
-                    Image("Sketch-" + pose.rawValue)
-                        .resizable().scaledToFit().padding(edge * 0.045)
-                        .scaleEffect(x: mirrored ? -1 : 1, y: 1)
-                        .blendMode(.multiply)
+                    HStack(spacing: 3) {
+                        Image("Sketch-" + pose.rawValue).resizable().scaledToFit()
+                        if pose == .legSwings {
+                            Image("Sketch-legBack").resizable().scaledToFit()
+                        }
+                    }
+                    .padding(edge * 0.045)
+                    .scaleEffect(x: (mirrored != (pose == .halfFrog)) ? -1 : 1, y: 1)
+                    .blendMode(.multiply)
                 }
             }.compositingGroup()
         }

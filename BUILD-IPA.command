@@ -44,7 +44,7 @@ if ! /usr/bin/xcrun --sdk iphoneos --show-sdk-path >/dev/null; then
 fi
 
 echo
-echo 'cygne élégant — build an IPA for SideStore or AltStore Classic'
+echo 'Cygne Élégant — build an IPA for SideStore or AltStore Classic'
 echo 'This builds locally. It does not sign in, install an app or upload anything.'
 echo 'For your existing installation, use the same bundle identifier as in Xcode.'
 echo 'Press Return below to keep the identifier currently set in this project.'
@@ -94,7 +94,7 @@ mkdir -p "$work_dir/Package/Payload"
 candidate="$work_dir/CygneElegant.ipa"
 (
     cd "$work_dir/Package"
-    /usr/bin/ditto -c -k --keepParent Payload "$candidate"
+    /usr/bin/ditto -c -k --norsrc --noextattr --keepParent Payload "$candidate"
 )
 /usr/bin/unzip -tq "$candidate"
 if ! /usr/bin/unzip -Z1 "$candidate" | /usr/bin/grep -Fx "Payload/PetalStretch.app/$executable" >/dev/null; then

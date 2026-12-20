@@ -74,7 +74,7 @@ struct CatalogDetail: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     PoseArt(pose: entry.pose).frame(height: 240)
-                    Text(entry.pose.title).font(.ballet(41)).foregroundStyle(Petal.ink)
+                    BalletHeading(entry.pose.title, 41).fixedSize(horizontal: false, vertical: true)
                     HStack { Pill(text: entry.area.rawValue); Pill(text: entry.bothSides ? "Both sides" : "Single hold") }
                     Text(entry.instructions).font(.body).lineSpacing(5).foregroundStyle(Petal.ink)
                     Text("Schematic pose reference. Keep the movement gentle and follow any individual instructions from your teacher or clinician.").font(.footnote).foregroundStyle(Petal.muted)

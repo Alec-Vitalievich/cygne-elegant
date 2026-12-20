@@ -16,8 +16,7 @@ struct HomeView: View {
                     VStack(spacing: 0) {
                         Image("Swan").resizable().scaledToFit().frame(width: 90, height: 90)
                             .blendMode(.multiply).accessibilityHidden(true)
-                        Text("cygne élégant").font(.ballet(54)).foregroundStyle(Petal.ink)
-                            .lineLimit(1).minimumScaleFactor(0.62)
+                        BalletHeading("Cygne Élégant", 54, centered: true, singleLine: true).fixedSize(horizontal: false, vertical: true)
                         HStack(spacing: 8) {
                             Label("\(store.weeklySessions) / \(store.data.preferences.weeklyGoal) this week", systemImage: "heart")
                             if store.streak > 0 { Text("·  \(store.streak) day streak") }
@@ -25,7 +24,7 @@ struct HomeView: View {
                     }.frame(maxWidth: .infinity)
                 }
                 HStack {
-                    Text("My routines").font(.ballet(37)).foregroundStyle(Petal.ink)
+                    BalletHeading("My routines", 37).fixedSize(horizontal: false, vertical: true)
                     Spacer()
                     Button { draft = Routine(emoji: "🦢") } label: {
                         Label("New", systemImage: "plus")
@@ -68,8 +67,7 @@ struct RoutineCard: View {
             }
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(routine.name).font(.ballet(37)).foregroundStyle(Petal.ink)
-                        .fixedSize(horizontal: false, vertical: true)
+                    BalletHeading(routine.name, 37).fixedSize(horizontal: false, vertical: true)
                     if !routine.subtitle.isEmpty {
                         Text(routine.subtitle).font(.subheadline).foregroundStyle(Petal.muted).lineLimit(2)
                     }

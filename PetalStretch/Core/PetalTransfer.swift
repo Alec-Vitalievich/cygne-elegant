@@ -1,0 +1,100 @@
+import Foundation
+
+enum TransferError: LocalizedError {
+    case issue(String)
+    var errorDescription: String? {
+        switch self { case .issue(let text): return text }
+    }
+}
+
+extension StretchStep {
+    /// Fill missing pictures only for unambiguous names. A photo or personal cue still wins.
+    func matchingArtwork() -> StretchStep {
+        var copy = self
+        var key = name.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+        for suffix in [" · left", " · right"] where key.hasSuffix(suffix) {
+            key.removeLast(suffix.count)
+        }
+        guard let entry = Catalog.entries.first(where: { $0.pose.title.lowercased() == key || $0.aliases.contains(key) }) else { return self }
+        if pose == .custom || (entry.pose == .foldLunge && [Pose.lunge, .forwardLunge, .standingFold, .reverseLunge, .seatedHamstring, .hamstring].contains(pose)) {
+            copy.pose = entry.pose
+            if entry.pose == .foldLunge, instructions == Catalog.entries.first(where: { $0.pose == pose })?.instructions {
+                copy.instructions = entry.instructions
+            }
+        }
+        return copy
+    }
+}
+
+extension Routine {
+    func matchingArtwork() -> Routine {
+        var copy = self
+        copy.steps = steps.map { $0.matchingArtwork() }
+        return copy
+    }
+}
+
+extension RoutineArchive {
+    static func readTransfer(_ data: Data) throws -> RoutineArchive {
+        guard data.count <= 50_000_000 else { throw TransferError.issue("The maximum transfer size is 50 MB.") }
+        var archive = try JSONDecoder().decode(RoutineArchive.self, from: data)
+        guard archive.format == "PetalStretch.routines", (1...3).contains(archive.version),
+              archive.routines.count <= 200, !archive.routines.isEmpty || !(archive.savedMoves ?? []).isEmpty else {
+            throw TransferError.issue("Select a Petal Stretch or Cygne Élégant routine export.")
+        }
+        for routine in archive.routines {
+            if let error = routine.validationError { throw TransferError.issue(error) }
+        }
+        for move in archive.savedMoves ?? [] {
+            if let error = Routine(steps: [move]).validationError { throw TransferError.issue(error) }
+        }
+        if archive.version <= 2 {
+            archive.routines = archive.routines.map { $0.matchingArtwork() }
+        }
+        return archive
+    }
+
+    // The original decoder rejects unknown enum cases, v3 headers and over 100 steps.
+    static func forPetalStretch(_ routines: [Routine]) throws -> RoutineArchive {
+        let supported: Set<Pose> = [.custom, .reach, .shoulder, .triceps, .neck, .chest, .sideBend,
+            .hamstring, .butterfly, .calf, .quad, .figureFour, .child, .lunge, .catCow,
+            .seatedTwist, .seatedSide, .seatedHamstring, .standingFold, .kneeChest, .supineTwist,
+            .openBook, .puppy, .downDog, .cobra, .sphinx, .pigeon, .reclinedButterfly, .wrist]
+        guard (1...200).contains(routines.count) else { throw TransferError.issue("Export 1–200 routines at a time.") }
+        let copies = try routines.map { original -> Routine in
+            if let issue = original.validationError { throw TransferError.issue(issue) }
+            var copy = original
+            copy.groupSides = nil
+            // Expand just the groups that need non-adjacent sides. Retain native
+            // left/right toggles where the old player already matches the order.
+            if original.grouped {
+                let holds = original.roundHolds
+                var steps: [StretchStep] = []
+                var i = 0
+                while i < holds.count {
+                    let hold = holds[i]
+                    var step = hold.step
+                    if step.bothSides && i + 1 < holds.count && holds[i + 1].step.id == step.id {
+                        i += 1
+                    } else if let side = hold.side {
+                        step = step.freshCopy()
+                        step.bothSides = false
+                        step.name += " · " + side
+                        guard step.name.count <= 120 else {
+                            throw TransferError.issue("Shorten “\(hold.step.name)” to leave room for the side label.")
+                        }
+                    }
+                    steps.append(step)
+                    i += 1
+                }
+                copy.steps = steps
+            }
+            for index in copy.steps.indices where !supported.contains(copy.steps[index].pose) {
+                copy.steps[index].pose = .custom
+            }
+            if let issue = copy.validationError { throw TransferError.issue("Petal Stretch · \(copy.name) — \(issue)") }
+            return copy
+        }
+        return RoutineArchive(version: 2, routines: copies)
+    }
+}

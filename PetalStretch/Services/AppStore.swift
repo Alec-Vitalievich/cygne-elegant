@@ -16,13 +16,13 @@ final class AppStore: ObservableObject {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             if FileManager.default.fileExists(atPath: fileURL.path) {
                 var decoded = try JSONDecoder().decode(AppData.self, from: Data(contentsOf: fileURL))
-                guard (1...4).contains(decoded.version) else { throw StoreError.message("This data was saved by a newer version. Update cygne élégant before editing it.") }
+                guard (1...5).contains(decoded.version) else { throw StoreError.message("This data was saved by a newer version. Update Cygne Élégant before editing it.") }
                 guard decoded.routines.allSatisfy({ $0.validationError == nil }), Set(decoded.routines.map(\.id)).count == decoded.routines.count else { throw StoreError.message("The saved routines could not be validated.") }
                 guard Set(decoded.moves.map(\.id)).count == decoded.moves.count,
                       decoded.moves.allSatisfy({ Routine(steps: [$0]).validationError == nil }) else {
                     throw StoreError.message("The saved moves could not be validated.")
                 }
-                let needsMigration = decoded.version < 4
+                let needsMigration = decoded.version < 5
                 decoded.migrateToCurrentVersion()
                 data = decoded
                 if needsMigration { try JSONEncoder().encode(data).write(to: fileURL, options: .atomic) }
@@ -70,13 +70,7 @@ final class AppStore: ObservableObject {
         defer { if access { url.stopAccessingSecurityScopedResource() } }
         let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
         guard size <= 50_000_000 else { throw StoreError.message("Choose a routine file smaller than 50 MB.") }
-        let archive = try JSONDecoder().decode(RoutineArchive.self, from: Data(contentsOf: url))
-        guard archive.format == "PetalStretch.routines", (1...3).contains(archive.version), archive.routines.count <= 200, !archive.routines.isEmpty || !(archive.savedMoves ?? []).isEmpty else { throw StoreError.message("This is not a supported cygne élégant routine file.") }
-        for routine in archive.routines { if let error = routine.validationError { throw StoreError.message(error) } }
-        for move in archive.savedMoves ?? [] {
-            if let error = Routine(steps: [move]).validationError { throw StoreError.message(error) }
-        }
-        return archive
+        return try RoutineArchive.readTransfer(Data(contentsOf: url))
     }
     func importRoutines(_ routines: [Routine], moves: [StretchStep]) {
         for move in moves { data.saveMove(move.freshCopy()) }
@@ -109,20 +103,21 @@ enum StoreError: LocalizedError {
 
 struct RoutineDocument: FileDocument {
     static var readableContentTypes: [UTType] { [.json] }
-    var routines: [Routine]
-    var savedMoves: [StretchStep]?
+    let archive: RoutineArchive
     init(routines: [Routine], savedMoves: [StretchStep]? = nil) {
-        self.routines = routines
-        self.savedMoves = savedMoves
+        archive = RoutineArchive(routines: routines, savedMoves: savedMoves)
+    }
+    init(petalRoutines: [Routine]) throws {
+        archive = try RoutineArchive.forPetalStretch(petalRoutines)
     }
     init(configuration: ReadConfiguration) throws {
-        let contents = configuration.file.regularFileContents ?? Data()
-        let archive = try JSONDecoder().decode(RoutineArchive.self, from: contents)
-        routines = archive.routines
-        savedMoves = archive.savedMoves
+        archive = try RoutineArchive.readTransfer(configuration.file.regularFileContents ?? Data())
     }
     func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
-        let encoder = JSONEncoder(); encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        return FileWrapper(regularFileWithContents: try encoder.encode(RoutineArchive(routines: routines, savedMoves: savedMoves)))
+        let data = try JSONEncoder().encode(archive)
+        guard data.count <= 50_000_000, archive.routines.count <= 200 else {
+            throw TransferError.issue("This export exceeds the 50 MB or 200 routine limit. Export individual routines instead.")
+        }
+        return FileWrapper(regularFileWithContents: data)
     }
 }

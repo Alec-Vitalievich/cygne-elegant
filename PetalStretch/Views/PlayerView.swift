@@ -15,7 +15,7 @@ struct PlayerView: View {
                 VStack(spacing: 22) {
                     PoseArt(pose: .butterfly).frame(width: 230, height: 200)
                     ProgressView().tint(Petal.rose)
-                    Text("Preparing your little pause").font(.ballet(35)).foregroundStyle(Petal.ink)
+                    BalletHeading("Preparing your little pause", 35, centered: true).fixedSize(horizontal: false, vertical: true)
                     Text("Laying out the audio cues for your session.").font(.subheadline).foregroundStyle(Petal.muted)
                     Button("Cancel") { session.cancelPreparation() }.padding()
                 }.padding(24).frame(maxWidth: .infinity, maxHeight: .infinity).background(Petal.background)
@@ -31,7 +31,7 @@ struct PlayerView: View {
                         }.foregroundStyle(Petal.rose)
                         HStack { Pill(text: phase.kind == .hold ? "STRETCH" : phase.kind == .prepare ? "GET READY" : "TRANSITION"); Pill(text: "Round \(phase.round) / \(clock.plan.routine.rounds)") }
                         VStack(spacing: 8) {
-                            Text(phase.title).font(.ballet(41)).multilineTextAlignment(.center).foregroundStyle(Petal.ink)
+                            BalletHeading(phase.title, 41, centered: true).fixedSize(horizontal: false, vertical: true)
                             if let side = phase.side, phase.kind == .hold { Text("\(side) side").font(.headline).foregroundStyle(Petal.rose) }
                             if phase.kind != .hold { Text("Next: \(phase.step?.name ?? "your first stretch")\(phase.side.map { " · \($0)" } ?? "")").font(.subheadline).foregroundStyle(Petal.muted).multilineTextAlignment(.center) }
                         }.accessibilityElement(children: .combine)
@@ -105,7 +105,7 @@ struct SessionSummary: View {
             VStack(spacing: 25) {
                 Spacer(minLength: 25)
                 Image(systemName: "heart.circle").font(.system(size: 85, weight: .ultraLight)).foregroundStyle(Petal.rose)
-                Text(record.complete ? "A little softer." : "A moment for you.").font(.ballet(43)).foregroundStyle(Petal.ink)
+                BalletHeading(record.complete ? "A little softer." : "A moment for you.", 43, centered: true).fixedSize(horizontal: false, vertical: true)
                 Text(record.routineName).font(.headline).foregroundStyle(Petal.muted)
                 HStack {
                     VStack(spacing: 8) { Text(durationText(record.practicedSeconds)).font(.title2); Text("time stretching").font(.caption) }.frame(maxWidth: .infinity)
@@ -113,7 +113,7 @@ struct SessionSummary: View {
                     VStack(spacing: 8) { Text("\(record.completedHolds) / \(record.totalHolds)").font(.title2); Text("full holds").font(.caption) }.frame(maxWidth: .infinity)
                 }.foregroundStyle(Petal.ink).frame(height: 65).petalCard()
                 VStack(alignment: .leading, spacing: 13) {
-                    Text("How do you feel?").font(.ballet(35))
+                    BalletHeading("How do you feel?", 35, centered: true).fixedSize(horizontal: false, vertical: true)
                     ViewThatFits {
                         HStack { feelingButtons }
                         VStack(alignment: .leading) { feelingButtons }

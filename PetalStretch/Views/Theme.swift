@@ -45,14 +45,9 @@ struct SectionTitle: View {
     let subtitle: String
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text(title).font(.ballet(37)).foregroundStyle(Petal.ink)
+            BalletHeading(title, 37).fixedSize(horizontal: false, vertical: true)
             Text(subtitle).font(.subheadline).foregroundStyle(Petal.muted)
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
-extension Font {
-    static func ballet(_ size: CGFloat) -> Font {
-        .custom("Ballet48pt-Regular", size: size, relativeTo: .title2)
-    }
-}
