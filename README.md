@@ -3,7 +3,7 @@
 # Cygne Élégant
 
 **iPhone · iOS 17+ · SwiftUI · v2.0.0**  
-[Download source ZIP](https://github.com/Alec-Vitalievich/cygne-elegant/archive/refs/heads/main.zip) · [Install](#install) · [User guide](GUIDE.md) · [Release notes](CHANGELOG.md)
+[Interactive preview](https://alec-vitalievich.github.io/cygne-elegant/) · [BariStore & updates](https://alec-vitalievich.github.io/cygne-elegant/#install) · [Download source ZIP](https://github.com/Alec-Vitalievich/cygne-elegant/archive/refs/heads/main.zip) · [Install](#install) · [User guide](GUIDE.md) · [Release notes](CHANGELOG.md)
 
 Build a stretching routine from illustrated moves, then let the timer cue the next hold, rest or side. Choose how long to stay in each position and how to order the two sides.
 
@@ -19,7 +19,9 @@ The illustrations are reminders. Follow the side labels and choose a comfortable
 
 ## Install
 
-This is a source release. You need a Mac with Xcode. For a quick trial, open **PetalStretch.xcodeproj**, choose an iPhone simulator and press **⌘R**.
+**On iPhone** open the [installation page](https://alec-vitalievich.github.io/cygne-elegant/#install) in Safari. It shows when an IPA is available. Install from the BariStore source to receive new versions under **My Apps → Updates**. Back up before replacing a file installation. Reuse the original App ID and signing team.
+
+**To build from source** you need a Mac with Xcode. The source on this branch and the packaged IPA can have different versions. For a quick trial, open **PetalStretch.xcodeproj**, choose an iPhone simulator and press **⌘R**.
 
 1. Download and unzip the source, then open **PetalStretch.xcodeproj**.
 2. Select **PetalStretch → Signing & Capabilities**, choose your team and set a unique bundle identifier.
