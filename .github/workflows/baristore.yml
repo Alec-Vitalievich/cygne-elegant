@@ -18,7 +18,7 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Check release version
@@ -28,7 +28,6 @@ jobs:
         run: |
           if [[ -f release.py ]]; then python3 release.py plan; fi
       - name: Test and build unsigned IPA
-        if: steps.plan.outputs.publish == 'yes'
         run: |
           set -eo pipefail
           if [[ -f Package.swift ]]; then swift test; else bash Scripts/run-core-tests.sh; fi
