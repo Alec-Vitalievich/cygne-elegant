@@ -9,7 +9,8 @@ struct RoutineEditor: View {
     @State private var editingStep: StretchStep?
     @State private var catalogPicker = false
     @State private var validation: String?
-    init(routine: Routine) { _draft = State(initialValue: routine) }
+    private let original: Routine
+    init(routine: Routine) { original = routine; _draft = State(initialValue: routine) }
 
     var body: some View {
         NavigationStack {
@@ -66,7 +67,8 @@ struct RoutineEditor: View {
                 CatalogPicker { step in draft.steps.append(step) }
             }
             .alert("Check your routine", isPresented: Binding(get: { validation != nil }, set: { if !$0 { validation = nil } })) { Button("OK") { validation = nil } } message: { Text(validation ?? "") }
-        }.tint(Petal.rose)
+        // Swiping down would lose the changes. Cancel still discards them.
+        }.tint(Petal.rose).interactiveDismissDisabled(draft != original)
     }
     private func save() {
         draft.name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -89,8 +91,10 @@ struct StretchEditor: View {
     @State private var previewCue: VisualCue?
     @State private var downloadingID: UUID?
     @FocusState private var typing: Bool
+    private let original: StretchStep
     let onSave: (StretchStep) -> Void
     init(step: StretchStep, inLibrary: Bool = false, onSave: @escaping (StretchStep) -> Void) {
+        original = step
         _step = State(initialValue: step)
         self.inLibrary = inLibrary
         self.onSave = onSave
@@ -177,7 +181,7 @@ struct StretchEditor: View {
             }
             .sheet(item: $previewCue) { cue in VisualCuePreview(cue: cue) }
             .alert("Stretch details", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) { Button("OK") { error = nil } } message: { Text(error ?? "") }
-        }.tint(Petal.rose)
+        }.tint(Petal.rose).interactiveDismissDisabled(step != original)
     }
     private func save() {
         step.name = step.name.trimmingCharacters(in: .whitespacesAndNewlines)

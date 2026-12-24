@@ -58,6 +58,14 @@ replay.pause(at: time(8)); replay.seek(to: -50, at: time(50)); near(replay.elaps
 expect(!replay.isRunning, "Paused seek stays paused")
 replay.seek(to: 1_000, at: time(50)); near(replay.elapsed, 47, "Seek clamps past end")
 
+// Pausing can be the moment that reaches the end, for example when the phone wakes up late.
+// The session screen relies on seeing this as finished, not as a pause.
+var endedByPause = SessionClock(plan: plan)
+endedByPause.resume(at: time(0)); endedByPause.sample(at: time(46)); endedByPause.pause(at: time(90))
+expect(endedByPause.finished && !endedByPause.isRunning && endedByPause.phase == nil, "A pause past the end finishes the session")
+near(endedByPause.practicedSeconds, 34, "Finishing during a pause keeps all practice time")
+endedByPause.resume(at: time(95)); expect(!endedByPause.isRunning, "A finished session cannot be resumed")
+
 let noRest = Routine(steps: [single], prepareSeconds: 0, restSeconds: 0)
 let noRestPlan = SessionPlan(routine: noRest)
 expect(noRestPlan.phases.count == 1 && noRestPlan.duration == 7, "Zero preparation and rest")
@@ -397,6 +405,17 @@ expect(PracticeMonth(containing: december.next!, history: [], today: lateDecembe
 expect(PracticeMonth(containing: january.previous, history: [], today: lateDecember, calendar: utc)?.start == december.start, "Previous crosses the year")
 let newYorkDay = calendar("America/New_York")
 expect(monthOf(2025, 12, [nearMidnight[0]], in: newYorkDay).days.last?.sessions == 1, "Days follow the phone's own time zone")
+
+// The streak agrees with the calendar, also where a clock change skips midnight.
+for (zone, year, month, day) in [("UTC", 2026, 12, 24), ("Australia/Sydney", 2026, 10, 6), ("Australia/Sydney", 2026, 4, 7), ("America/Sao_Paulo", 2018, 11, 6), ("Asia/Beirut", 2024, 4, 2), ("Africa/Cairo", 2025, 4, 27)] {
+    let local = calendar(zone), today = moment(year, month, day, in: local)
+    let week = (0..<7).map { practice(local.date(byAdding: .day, value: -$0, to: today)!, 60) }
+    expect(practiceStreak(week, today: today, calendar: local) == 7, "Seven days in a row: \(zone)")
+    expect(practiceStreak(Array(week.dropFirst()), today: today, calendar: local) == 6, "Today is still open: \(zone)")
+    expect(practiceStreak(Array(week.dropFirst(2)), today: today, calendar: local) == 0, "A missed day ends the streak: \(zone)")
+    expect(practiceStreak(Array(week.prefix(3) + week.dropFirst(4)), today: today, calendar: local) == 3, "Count back to the gap: \(zone)")
+}
+expect(practiceStreak([], today: lateDecember, calendar: utc) == 0 && practiceStreak([practice(lateDecember, 29)], today: lateDecember, calendar: utc) == 0, "Short sessions don't make a streak")
 
 // Today, and no way into the future.
 let present = monthOf(2026, 12)

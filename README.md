@@ -2,7 +2,7 @@
 
 # Cygne Élégant
 
-**iPhone · iOS 17+ · SwiftUI · v2.4.0**  
+**iPhone · iOS 17+ · SwiftUI · v2.4.1**  
 [Interactive preview](https://alec-vitalievich.github.io/cygne-elegant/) · [BariStore & updates](https://alec-vitalievich.github.io/cygne-elegant/#install) · [Download source ZIP](https://github.com/Alec-Vitalievich/cygne-elegant/archive/refs/heads/main.zip) · [Install](#install) · [User guide](GUIDE.md) · [Release notes](CHANGELOG.md)
 
 Build a stretching routine from illustrated moves, then let the timer cue the next hold, rest or side. Choose how long to stay in each position and how to order the two sides.

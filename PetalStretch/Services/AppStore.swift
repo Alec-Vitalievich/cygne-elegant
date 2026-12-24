@@ -103,13 +103,7 @@ final class AppStore: ObservableObject {
         return data.history.filter { record in interval?.contains(record.date) == true && record.counts }.count
     }
     var streak: Int {
-        let calendar = Calendar.current
-        let days = Set(data.history.filter(\.counts).map { calendar.startOfDay(for: $0.date) })
-        var day = calendar.startOfDay(for: Date())
-        if !days.contains(day) { day = calendar.date(byAdding: .day, value: -1, to: day)! }
-        var count = 0
-        while days.contains(day) { count += 1; day = calendar.date(byAdding: .day, value: -1, to: day)! }
-        return count
+        practiceStreak(data.history, today: Date(), calendar: .current)
     }
 }
 
