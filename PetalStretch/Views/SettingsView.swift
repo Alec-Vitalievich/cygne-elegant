@@ -8,10 +8,8 @@ struct SettingsView: View {
     @State private var reminderDate = Date()
     @State private var reminderBusy = false
     @State private var exporting = false
-    @State private var exportFile: RoutineDocument?
+    @State private var exportFile: SettingsExport?
     @State private var importing = false
-    @State private var backingUp = false
-    @State private var backupFile: BackupDocument?
     @State private var restoring: AppData?
     @State private var imported: [Routine] = []
     @State private var importedMoves: [StretchStep] = []
@@ -45,18 +43,14 @@ struct SettingsView: View {
                 Button("Open iPhone notification settings") { if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) } }
             } header: { Text("Make a little space") } footer: { Text("Tap Apply reminder after changing its time or turning it on. Turning it off cancels the existing reminder immediately.") }
             Section {
-                Button { backupFile = BackupDocument(store.data); backingUp = true } label: { Label("Back up everything", systemImage: "externaldrive") }
-                // Attached here because the screen already has an exporter for routines.
-                .fileExporter(isPresented: $backingUp, document: backupFile, contentType: .json, defaultFilename: "Cygne-Elegant-Backup") { result in
-                    switch result { case .success: notice = "Your backup has been saved."; case .failure(let error): notice = error.localizedDescription }
-                }
+                Button { exportFile = .backup(BackupDocument(store.data)); exporting = true } label: { Label("Back up everything", systemImage: "externaldrive") }
                 Button { importing = true } label: { Label("Restore or import a file", systemImage: "square.and.arrow.down") }
                 Text("A backup holds your routines, moves, photos, journal and settings. Use it to move to a new iPhone. Restoring replaces what’s in the app now.").font(.caption).foregroundStyle(Petal.muted)
             } header: { Text("Backup") }
             Section {
-                Button { exportFile = RoutineDocument(routines: store.data.routines, savedMoves: store.data.moves); exporting = true } label: { Label("Export routines & moves", systemImage: "square.and.arrow.up") }.disabled(store.data.routines.isEmpty && store.data.moves.isEmpty)
+                Button { exportFile = .routines(RoutineDocument(routines: store.data.routines, savedMoves: store.data.moves)); exporting = true } label: { Label("Export routines & moves", systemImage: "square.and.arrow.up") }.disabled(store.data.routines.isEmpty && store.data.moves.isEmpty)
                 Button {
-                    do { exportFile = try RoutineDocument(petalRoutines: store.data.routines); exporting = true }
+                    do { exportFile = .routines(try RoutineDocument(petalRoutines: store.data.routines)); exporting = true }
                     catch { notice = error.localizedDescription }
                 } label: { Label("Export for Petal Stretch", systemImage: "arrow.up.doc") }
                 .disabled(store.data.routines.isEmpty)
@@ -79,8 +73,9 @@ struct SettingsView: View {
             store.save()
             if old.reminderEnabled && !new.reminderEnabled { Task { try? await NotificationService.shared.scheduleReminder(new) } }
         }
-        .fileExporter(isPresented: $exporting, document: exportFile, contentType: .json, defaultFilename: exportFile?.archive.version == 2 ? "Petal-Stretch-Routines" : "Cygne-Elegant-Routines") { result in
-            switch result { case .success: notice = "Your routines have been exported."; case .failure(let error): notice = error.localizedDescription }
+        // One exporter for every file: iOS 26 ignores a second one on the same screen.
+        .fileExporter(isPresented: $exporting, document: exportFile, contentType: .json, defaultFilename: exportFile?.filename) { result in
+            switch result { case .success: notice = exportFile?.confirmation; case .failure(let error): notice = error.localizedDescription }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
             do {

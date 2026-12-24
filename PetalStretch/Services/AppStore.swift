@@ -152,3 +152,28 @@ struct BackupDocument: FileDocument {
         return FileWrapper(regularFileWithContents: bytes)
     }
 }
+
+/// Any file that Settings can save.
+enum SettingsExport: FileDocument {
+    case routines(RoutineDocument), backup(BackupDocument)
+    static var readableContentTypes: [UTType] { [.json] }
+    init(configuration: ReadConfiguration) throws { self = .backup(try BackupDocument(configuration: configuration)) }
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        switch self {
+        case .routines(let file): return try file.fileWrapper(configuration: configuration)
+        case .backup(let file): return try file.fileWrapper(configuration: configuration)
+        }
+    }
+    var filename: String {
+        switch self {
+        case .routines(let file): return file.archive.version == 2 ? "Petal-Stretch-Routines" : "Cygne-Elegant-Routines"
+        case .backup: return "Cygne-Elegant-Backup"
+        }
+    }
+    var confirmation: String {
+        switch self {
+        case .routines: return "Your routines have been exported."
+        case .backup: return "Your backup has been saved."
+        }
+    }
+}
