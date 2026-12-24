@@ -64,18 +64,24 @@ struct ProgressViewScreen: View {
         let day = month?.days.first { $0.date == selectedDay }
         SectionTitle(title: "Your journal", subtitle: "Choose a day, or tap a session to revisit your notes.")
         if let month { PracticeCalendarCard(month: month, shownMonth: $shownMonth, selectedDay: $selectedDay) }
-        if let day { PracticeDayCard(day: day) { selectedDay = nil } }
+        // An earlier month on the calendar shows that month’s sessions below it.
+        let pastMonth = month.flatMap { $0.isCurrent ? nil : $0 }
+        if let day { JournalFilterCard(day: day, showAll: showAll) }
+        else if let pastMonth { JournalFilterCard(month: pastMonth, showAll: showAll) }
         else if store.data.history.isEmpty { ContentUnavailableView("Your story starts here", systemImage: "leaf", description: Text("Finished and partially completed sessions appear here.")) }
         // Lazy, so a long journal only builds the entries on screen.
         LazyVStack(spacing: 24) {
-            ForEach(entries(on: day)) { record in
+            ForEach(entries(on: day, in: pastMonth)) { record in
                 Button { selected = record } label: { journalRow(record) }.buttonStyle(.plain)
             }
         }
     }
-    private func entries(on day: PracticeDay?) -> [SessionRecord] {
-        guard let day else { return store.data.history }
-        return store.data.history.filter { Calendar.current.isDate($0.date, inSameDayAs: day.date) }
+    private func showAll() { selectedDay = nil; shownMonth = nil }
+    private func entries(on day: PracticeDay?, in month: PracticeMonth?) -> [SessionRecord] {
+        let calendar = Calendar.current
+        if let day { return store.data.history.filter { calendar.isDate($0.date, inSameDayAs: day.date) } }
+        if let month { return store.data.history.filter { calendar.isDate($0.date, equalTo: month.start, toGranularity: .month) } }
+        return store.data.history
     }
     private func journalRow(_ record: SessionRecord) -> some View {
         HStack(alignment: .top) {

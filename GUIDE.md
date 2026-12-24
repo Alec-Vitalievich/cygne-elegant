@@ -30,6 +30,8 @@ Open **Progress** and scroll to **Your journal**. The arrows move between months
 - Today has an outline. Tap a day to see only its sessions, then **Show all entries** or the same day again to go back.
 - A session belongs to the day it ended.
 
+When you look at an earlier month, the journal shows that month’s sessions. **Show all entries** brings back the rest.
+
 ## Voice and illustrations
 
 Turn on **Speak stretch names on screen** under Settings. Choose an installed English voice and try **Preview voice**. Automatic favours Australian English and ranks Premium above Enhanced above Standard within a region. Speed changes apply to the next routine. If a preferred voice is missing the app picks another English voice.

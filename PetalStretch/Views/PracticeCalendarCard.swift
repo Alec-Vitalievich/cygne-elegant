@@ -106,21 +106,29 @@ struct PracticeCalendarCard: View {
     }
 }
 
-/// Heads the journal while it shows a single day.
+/// Heads the journal while it shows a single day or an earlier month.
 @MainActor
-struct PracticeDayCard: View {
-    let day: PracticeDay
+struct JournalFilterCard: View {
+    let title: String
+    let message: String
     let showAll: () -> Void
 
-    private var message: String {
-        if day.seconds == 0 { return day.isToday ? "Nothing here yet. Whenever you’re ready." : "A quiet day. There’s nothing to catch up on." }
-        if day.sessions == 0 { return day.summary + ". Every little stretch stays in your journal." }
-        return day.summary
+    init(day: PracticeDay, showAll: @escaping () -> Void) {
+        title = day.isToday ? "Today" : day.date.formatted(.dateTime.weekday(.wide).day().month(.wide))
+        if day.seconds == 0 { message = day.isToday ? "Nothing here yet. Whenever you’re ready." : "A quiet day. There’s nothing to catch up on." }
+        else if day.sessions == 0 { message = day.summary + ". Every little stretch stays in your journal." }
+        else { message = day.summary }
+        self.showAll = showAll
+    }
+    init(month: PracticeMonth, showAll: @escaping () -> Void) {
+        title = month.start.formatted(.dateTime.month(.wide).year())
+        message = month.seconds == 0 ? "A quiet month. There’s nothing to catch up on." : "Sessions from this month."
+        self.showAll = showAll
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(day.isToday ? "Today" : day.date.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+            Text(title)
                 .font(.headline).foregroundStyle(Petal.ink).accessibilityAddTraits(.isHeader)
             Text(message).font(.subheadline).foregroundStyle(Petal.muted).fixedSize(horizontal: false, vertical: true)
             Button(action: showAll) {
