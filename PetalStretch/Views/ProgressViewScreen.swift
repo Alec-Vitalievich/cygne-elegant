@@ -11,8 +11,12 @@ struct DayPractice: Identifiable {
 struct ProgressViewScreen: View {
     @EnvironmentObject private var store: AppStore
     @State private var selected: SessionRecord?
+    @State private var today = Date()
+    // Nil is the current month.
+    @State private var shownMonth: Date?
+    @State private var selectedDay: Date?
     private var totalSeconds: Int { store.data.history.reduce(0) { $0 + $1.practicedSeconds } }
-    private var meaningfulSessions: Int { store.data.history.filter { $0.practicedSeconds >= 30 }.count }
+    private var meaningfulSessions: Int { store.data.history.filter(\.counts).count }
     private var days: [DayPractice] {
         let calendar = Calendar.current
         return (0..<7).reversed().map { offset in
@@ -48,25 +52,49 @@ struct ProgressViewScreen: View {
                     milestone("Ten little pauses", detail: "Ten sessions of 30 seconds or more", achieved: meaningfulSessions >= 10)
                     milestone("An hour for yourself", detail: "60 minutes of actual stretching", achieved: totalSeconds >= 3600)
                 }.petalCard()
-                SectionTitle(title: "Your journal", subtitle: "Tap a session to revisit your notes.")
-                if store.data.history.isEmpty { ContentUnavailableView("Your story starts here", systemImage: "leaf", description: Text("Finished and partially completed sessions appear here.")) }
-                ForEach(store.data.history) { record in
-                    Button { selected = record } label: {
-                        HStack(alignment: .top) {
-                            Image(systemName: record.complete ? "checkmark.circle.fill" : "circle.lefthalf.filled").foregroundStyle(Petal.rose)
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text(record.routineName).font(.headline).foregroundStyle(Petal.ink)
-                                Text(record.date.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(Petal.muted)
-                                if !record.feeling.isEmpty { Text(record.feeling).font(.caption).foregroundStyle(Petal.rose) }
-                            }
-                            Spacer()
-                            Text(durationText(record.practicedSeconds)).font(.caption.weight(.semibold)).foregroundStyle(Petal.muted)
-                        }.petalCard()
-                    }.buttonStyle(.plain)
-                }
+                journal
             }.padding(22)
         }.background(Petal.background).navigationTitle("Your progress").navigationBarTitleDisplayMode(.inline)
             .sheet(item: $selected) { record in HistoryEditor(record: record) }
+            .onAppear { today = Date() }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in today = Date() }
+    }
+    @ViewBuilder private var journal: some View {
+        let month = PracticeMonth(containing: shownMonth ?? today, history: store.data.history, today: today, calendar: .current)
+        let day = month?.days.first { $0.date == selectedDay }
+        SectionTitle(title: "Your journal", subtitle: "Choose a day, or tap a session to revisit your notes.")
+        if let month { PracticeCalendarCard(month: month, shownMonth: $shownMonth, selectedDay: $selectedDay) }
+        // An earlier month on the calendar shows that month’s sessions below it.
+        let pastMonth = month.flatMap { $0.isCurrent ? nil : $0 }
+        if let day { JournalFilterCard(day: day, showAll: showAll) }
+        else if let pastMonth { JournalFilterCard(month: pastMonth, showAll: showAll) }
+        else if store.data.history.isEmpty { ContentUnavailableView("Your story starts here", systemImage: "leaf", description: Text("Finished and partially completed sessions appear here.")) }
+        // Lazy, so a long journal only builds the entries on screen.
+        LazyVStack(spacing: 24) {
+            ForEach(entries(on: day, in: pastMonth)) { record in
+                Button { selected = record } label: { journalRow(record) }.buttonStyle(.plain)
+            }
+        }
+    }
+    private func showAll() { selectedDay = nil; shownMonth = nil }
+    private func entries(on day: PracticeDay?, in month: PracticeMonth?) -> [SessionRecord] {
+        let calendar = Calendar.current
+        if let day { return store.data.history.filter { calendar.isDate($0.date, inSameDayAs: day.date) } }
+        if let month { return store.data.history.filter { calendar.isDate($0.date, equalTo: month.start, toGranularity: .month) } }
+        return store.data.history
+    }
+    private func journalRow(_ record: SessionRecord) -> some View {
+        HStack(alignment: .top) {
+            Image(systemName: record.complete ? "checkmark.circle.fill" : "circle.lefthalf.filled").foregroundStyle(Petal.rose)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(record.routineName).font(.headline).foregroundStyle(Petal.ink)
+                Text(record.date.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(Petal.muted)
+                if let fitted = record.fittedText { Text("Fit my time · \(fitted)").font(.caption).foregroundStyle(Petal.muted) }
+                if !record.feeling.isEmpty { Text(record.feeling).font(.caption).foregroundStyle(Petal.rose) }
+            }
+            Spacer()
+            Text(durationText(record.practicedSeconds)).font(.caption.weight(.semibold)).foregroundStyle(Petal.muted)
+        }.petalCard()
     }
     private func metric(_ value: String, label: String, symbol: String) -> some View {
         VStack(spacing: 8) { Image(systemName: symbol).foregroundStyle(Petal.rose); Text(value).font(.system(.title, design: .serif)); Text(label).font(.caption).foregroundStyle(Petal.muted) }.frame(maxWidth: .infinity).padding(.vertical, 18).background(.white, in: RoundedRectangle(cornerRadius: 20)).foregroundStyle(Petal.ink)
@@ -90,6 +118,7 @@ struct HistoryEditor: View {
                     LabeledContent("Routine", value: record.routineName)
                     LabeledContent("Date", value: record.date.formatted(date: .abbreviated, time: .shortened))
                     LabeledContent("Time stretching", value: durationText(record.practicedSeconds))
+                    if let fitted = record.fittedText { LabeledContent("Fit my time", value: fitted) }
                     LabeledContent("Full holds", value: "\(record.completedHolds) / \(record.totalHolds)")
                     LabeledContent("Status", value: record.complete ? "Completed" : "Partial")
                 }

@@ -100,11 +100,11 @@ final class AppStore: ObservableObject {
     }
     var weeklySessions: Int {
         let interval = Calendar.current.dateInterval(of: .weekOfYear, for: Date())
-        return data.history.filter { record in interval?.contains(record.date) == true && record.practicedSeconds >= 30 }.count
+        return data.history.filter { record in interval?.contains(record.date) == true && record.counts }.count
     }
     var streak: Int {
         let calendar = Calendar.current
-        let days = Set(data.history.filter { $0.practicedSeconds >= 30 }.map { calendar.startOfDay(for: $0.date) })
+        let days = Set(data.history.filter(\.counts).map { calendar.startOfDay(for: $0.date) })
         var day = calendar.startOfDay(for: Date())
         if !days.contains(day) { day = calendar.date(byAdding: .day, value: -1, to: day)! }
         var count = 0

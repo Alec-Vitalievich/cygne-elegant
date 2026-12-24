@@ -26,7 +26,7 @@ struct FitTimeCard: View {
                     Text(message).font(.subheadline).foregroundStyle(Petal.ink).fixedSize(horizontal: false, vertical: true)
                 }
                 preview(fit.routine)
-                Button { session.start(fit.routine, store: store) } label: {
+                Button { session.start(fit.routine, store: store, fitted: fit.routine != routine) } label: {
                     Label("Start the \(durationText(fit.routine.totalSeconds)) version", systemImage: "play")
                 }.buttonStyle(PetalButtonStyle(secondary: true))
                 Text("Just for this session. Your saved routine stays the same.").font(.caption).foregroundStyle(Petal.muted)

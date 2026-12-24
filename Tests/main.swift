@@ -340,8 +340,125 @@ defer { try? FileManager.default.removeItem(at: fittedAudio) }
 let fittedSize = try Data(contentsOf: fittedAudio).count
 expect(fittedSize == 44 + shorter.totalSeconds * 8000 * 2, "Sound track matches the fitted length")
 
+// Practice calendar. Fixed calendars, so results don't depend on the machine running the tests.
+func calendar(_ zone: String = "UTC", firstWeekday: Int = 2, _ identifier: Calendar.Identifier = .gregorian) -> Calendar {
+    var result = Calendar(identifier: identifier)
+    result.locale = Locale(identifier: "en_US"); result.timeZone = TimeZone(identifier: zone)!; result.firstWeekday = firstWeekday
+    return result
+}
+func moment(_ year: Int, _ month: Int, _ day: Int, _ hour: Int = 12, _ minute: Int = 0, _ second: Int = 0, in calendar: Calendar) -> Date {
+    calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute, second: second))!
+}
+func practice(_ date: Date, _ seconds: Int) -> SessionRecord {
+    SessionRecord(routineName: "Test", date: date, practicedSeconds: seconds, completedHolds: 1, totalHolds: 1, finished: true)
+}
+let utc = calendar()
+let lateDecember = moment(2026, 12, 24, in: utc)
+func monthOf(_ year: Int, _ month: Int, _ history: [SessionRecord] = [], today: Date = lateDecember, in calendar: Calendar = utc) -> PracticeMonth {
+    PracticeMonth(containing: moment(year, month, 1, in: calendar), history: history, today: today, calendar: calendar)!
+}
+func leadingBlanks(_ month: PracticeMonth) -> Int { month.weeks[0].prefix { $0 == nil }.count }
+func checkLayout(_ month: PracticeMonth, _ name: String) {
+    expect(month.weeks.allSatisfy { $0.count == 7 } && month.weeks.flatMap { $0 }.compactMap { $0 } == month.days, "Rows of seven hold every day once: \(name)")
+    expect(leadingBlanks(month) < 7 && month.weeks.last!.contains { $0 != nil }, "No empty rows: \(name)")
+    expect(month.weekdays.count == 7, "Seven column titles: \(name)")
+}
+
+// 1 August 2026 is a Saturday.
+for (weekday, blanks, initial, rows) in [(1, 6, "S", 6), (2, 5, "M", 6), (7, 0, "S", 5)] {
+    let august = monthOf(2026, 8, in: calendar(firstWeekday: weekday))
+    checkLayout(august, "August from weekday \(weekday)")
+    expect(leadingBlanks(august) == blanks && august.weeks.count == rows && august.weekdays.first == initial, "First day of the week \(weekday)")
+}
+expect(monthOf(2026, 8).weekdays == ["M", "T", "W", "T", "F", "S", "S"], "Column titles from Monday")
+expect(monthOf(2026, 2, in: calendar(firstWeekday: 1)).weeks.count == 4, "28 days can fill exactly four rows")
+for (year, month, length) in [(2026, 2, 28), (2024, 2, 29), (2000, 2, 29), (1900, 2, 28), (2026, 4, 30), (2026, 12, 31)] {
+    let days = monthOf(year, month).days
+    expect(days.map(\.number) == Array(1...length), "\(length) days in \(year)-\(month)")
+}
+
+// Clock changes, including places where midnight itself is skipped.
+for (zone, year, month, length) in [("Australia/Sydney", 2026, 4, 30), ("Australia/Sydney", 2026, 10, 31), ("Europe/London", 2026, 3, 31), ("America/New_York", 2026, 11, 30),
+                                    ("America/Sao_Paulo", 2018, 11, 30), ("Asia/Beirut", 2024, 3, 31), ("Africa/Cairo", 2025, 4, 30), ("Asia/Amman", 2016, 4, 30)] {
+    let local = calendar(zone)
+    let history = (1...length).flatMap { day in [practice(moment(year, month, day, 1, 30, in: local), 60), practice(moment(year, month, day, 23, 59, 59, in: local), 60)] }
+    let result = monthOf(year, month, history, in: local)
+    checkLayout(result, zone)
+    expect(result.days.map(\.number) == Array(1...length), "Every day once across a clock change: \(zone)")
+    expect(result.days.allSatisfy { $0.sessions == 2 && $0.seconds == 120 }, "Sessions stay on their day across a clock change: \(zone)")
+}
+
+// Midnight and the turn of the year.
+let nearMidnight = [practice(moment(2026, 1, 1, 0, 0, 0, in: utc), 60), practice(moment(2025, 12, 31, 23, 59, 59, in: utc), 90), practice(moment(2025, 12, 31, 0, 0, 0, in: utc), 30)]
+let december = monthOf(2025, 12, nearMidnight), january = monthOf(2026, 1, nearMidnight)
+expect(december.days.last?.sessions == 2 && december.seconds == 120 && december.practiceDays == 1, "The last second belongs to the old year")
+expect(january.days.first?.sessions == 1 && january.seconds == 60, "Midnight belongs to the new year")
+expect(PracticeMonth(containing: december.next!, history: [], today: lateDecember, calendar: utc)?.start == january.start, "Next crosses the year")
+expect(PracticeMonth(containing: january.previous, history: [], today: lateDecember, calendar: utc)?.start == december.start, "Previous crosses the year")
+let newYorkDay = calendar("America/New_York")
+expect(monthOf(2025, 12, [nearMidnight[0]], in: newYorkDay).days.last?.sessions == 1, "Days follow the phone's own time zone")
+
+// Today, and no way into the future.
+let present = monthOf(2026, 12)
+expect(present.isCurrent && present.next == nil && !december.isCurrent && december.next != nil, "Stop at the current month")
+expect(present.days.filter(\.isToday).map(\.number) == [24] && present.days.filter(\.isFuture).map(\.number) == Array(25...31), "Mark today and later days")
+expect(!december.days.contains { $0.isToday || $0.isFuture }, "No today in another month")
+let firstMoment = monthOf(2026, 12, today: moment(2026, 12, 1, 0, in: utc)), lastMoment = monthOf(2026, 11, today: moment(2026, 11, 30, 23, 59, 59, in: utc))
+expect(firstMoment.isCurrent && firstMoment.days[0].isToday && lastMoment.isCurrent && lastMoment.next == nil, "First and last moments of a month")
+expect(monthOf(2026, 11, today: moment(2026, 12, 1, 0, in: utc)).next != nil, "The old month opens into the new one at midnight")
+
+// What counts, and how it reads.
+expect(present.summary == "Nothing here yet this month." && december.practiceDays == 1 && monthOf(2025, 6).summary == "A quiet month.", "No data")
+expect(present.days[0].summary == "No practice" && present.days[0].hearts == 0, "Empty day")
+let mixed = monthOf(2026, 12, [practice(moment(2026, 12, 2, in: utc), 29), practice(moment(2026, 12, 2, 13, in: utc), 29), practice(moment(2026, 12, 3, in: utc), 30),
+                               practice(moment(2026, 12, 3, 14, in: utc), 10), practice(moment(2026, 12, 4, in: utc), -5), practice(moment(2026, 12, 5, in: utc), 0)])
+expect(mixed.days[1].sessions == 0 && mixed.days[1].hearts == 0 && mixed.days[1].summary == "58 seconds, a short session", "Short sessions don't add up to one that counts")
+expect(mixed.days[2].sessions == 1 && mixed.days[2].seconds == 40 && mixed.days[2].summary == "40 seconds, 1 session", "Thirty seconds counts")
+expect(mixed.days[3].seconds == 0 && mixed.days[4].summary == "No practice", "Damaged and empty times are harmless")
+expect(mixed.summary == "1 minute · 1 session · 1 practice day" && mixed.seconds == 98, "Month total keeps all stretching time")
+expect(practice(origin, 30).counts && !practice(origin, 29).counts, "One rule for the calendar, streak and goal")
+for (seconds, hearts) in [(29, 0), (30, 1), (299, 1), (300, 2), (899, 2), (900, 3), (1_000_000_000, 3)] {
+    expect(monthOf(2026, 12, [practice(lateDecember, seconds)]).days[23].hearts == hearts, "Hearts for \(seconds) seconds")
+}
+expect(monthOf(2026, 12, [practice(lateDecember, 750), practice(lateDecember, 60)]).days[23].summary == "13 minutes, 2 sessions", "VoiceOver wording")
+
+// Other device calendars lay out their own months.
+for identifier in [Calendar.Identifier.buddhist, .japanese, .hebrew, .islamicUmmAlQura, .islamicCivil, .persian, .chinese, .coptic, .ethiopicAmeteMihret, .indian, .republicOfChina, .iso8601] {
+    let local = calendar("Asia/Tokyo", firstWeekday: 7, identifier)
+    var month = PracticeMonth(containing: lateDecember, history: [practice(lateDecember, 60)], today: lateDecember, calendar: local)!
+    expect(month.practiceDays == 1 && month.next == nil && month.days.contains { $0.isToday && $0.sessions == 1 }, "Today's practice in \(identifier)")
+    for _ in 1...40 {
+        checkLayout(month, "\(identifier)")
+        expect(month.days.map(\.number) == Array(1...month.days.count), "Days in order in \(identifier)")
+        let earlier = PracticeMonth(containing: month.previous, history: [], today: lateDecember, calendar: local)!
+        expect(earlier.next == month.start, "Months join up in \(identifier)")
+        month = earlier
+    }
+}
+
+// The length chosen in Fit my time is optional in saves, backups and unfinished sessions.
+var fittedRecord = practice(lateDecember, 60)
+expect(fittedRecord.fittedSeconds == nil && fittedRecord.fittedText == nil, "Other sessions have no fitted length")
+let plainRecord = try JSONEncoder().encode(fittedRecord)
+expect(!String(decoding: plainRecord, as: UTF8.self).contains("fittedSeconds"), "Without the field, a record is the same as in older versions")
+let plainBack = try JSONDecoder().decode(SessionRecord.self, from: plainRecord)
+expect(plainBack.id == fittedRecord.id && plainBack.fittedSeconds == nil, "An unfinished session from an older version is recovered")
+fittedRecord.fittedSeconds = 115
+let recovered = try JSONDecoder().decode(SessionRecord.self, from: JSONEncoder().encode(fittedRecord))
+expect(recovered.fittedSeconds == 115 && recovered.fittedText == "1m 55s version", "An unfinished fitted session keeps its length")
+let fittedBackup = AppData(routines: [routine], history: [fittedRecord, practice(origin, 60)])
+if case .backup(let back) = try ImportedFile.read(JSONEncoder().encode(FullBackup(data: fittedBackup))) {
+    expect(back.history.map(\.fittedSeconds) == [115, nil] && back.routines == [routine], "Full backup keeps the fitted length")
+} else { expect(false, "Recognise a backup with a fitted session") }
+let olderSave = """
+{"version":5,"routines":[],"preferences":{"beeps":true,"countdown":true,"voice":true,"haptics":false,"ambient":false,"keepAwake":true,"weeklyGoal":3,"reminderEnabled":false,"reminderHour":19,"reminderMinute":0},
+"history":[{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","routineName":"Silky legs","date":700000000,"practicedSeconds":95,"completedHolds":3,"totalHolds":4,"finished":true,"feeling":"Relaxed","note":"Lovely"}]}
+"""
+let opened = try JSONDecoder().decode(AppData.self, from: Data(olderSave.utf8)).checked()
+expect(opened.history.first?.note == "Lovely" && opened.history.first?.fittedSeconds == nil && opened.history.first?.counts == true, "A 2.3 save still opens")
+
 if let fixture = CommandLine.arguments.dropFirst().first {
     let importedFixture = try RoutineArchive.readTransfer(Data(contentsOf: URL(fileURLWithPath: fixture)))
     expect(importedFixture.routines.first?.totalSeconds == 22, "Read original Petal Stretch sample export")
 }
-print("PASS: \(checks) assertions covering timers, library, migration, exports and audio.")
+print("PASS: \(checks) assertions covering timers, library, migration, exports, audio and the practice calendar.")

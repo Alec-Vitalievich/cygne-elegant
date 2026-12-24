@@ -159,6 +159,14 @@ struct SessionRecord: Identifiable, Codable {
     var finished: Bool
     var feeling: String = ""
     var note: String = ""
+    // The length of the version started from Fit my time. Missing for other sessions and older entries.
+    var fittedSeconds: Int?
+    var fittedText: String? {
+        guard let fittedSeconds, fittedSeconds > 0 else { return nil }
+        return durationText(fittedSeconds) + " version"
+    }
+    /// Shorter sessions stay in the journal, but don’t count toward days, streaks or goals.
+    var counts: Bool { practicedSeconds >= 30 }
     var complete: Bool { finished && completedHolds == totalHolds }
 }
 

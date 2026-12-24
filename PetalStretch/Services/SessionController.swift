@@ -23,6 +23,7 @@ final class SessionController: ObservableObject {
     private var isInBackground = false
     private var store: AppStore?
     private var sessionID = UUID()
+    private var fittedSeconds: Int?
     private var notificationToken: NSObjectProtocol?
     private var routeToken: NSObjectProtocol?
     private var commands: [(MPRemoteCommand, Any)] = []
@@ -50,12 +51,13 @@ final class SessionController: ObservableObject {
         }
     }
 
-    func start(_ routine: Routine, store: AppStore) {
+    func start(_ routine: Routine, store: AppStore, fitted: Bool = false) {
         guard !active else { isPresented = true; return }
         if let error = routine.validationError { message = error; return }
         self.store = store; prefs = store.data.preferences
         guideVoice = prefs.voice ? EnglishVoice.selected(prefs.englishVoiceID, from: EnglishVoice.installed()) : nil
         result = nil; message = nil; lastPhaseID = nil; lastCountdown = nil; sessionID = UUID()
+        fittedSeconds = fitted ? routine.totalSeconds : nil
         clock = SessionClock(plan: SessionPlan(routine: routine)); isPresented = true
         preparing = true
         buildTask = Task { [weak self] in
@@ -162,7 +164,7 @@ final class SessionController: ObservableObject {
     }
     private func record(_ clock: SessionClock, finished: Bool) -> SessionRecord {
         var sampled = clock; sampled.pause()
-        return SessionRecord(id: sessionID, routineName: sampled.plan.routine.name, practicedSeconds: Int(sampled.practicedSeconds.rounded()), completedHolds: sampled.completedHolds, totalHolds: sampled.plan.holdCount, finished: finished)
+        return SessionRecord(id: sessionID, routineName: sampled.plan.routine.name, practicedSeconds: Int(sampled.practicedSeconds.rounded()), completedHolds: sampled.completedHolds, totalHolds: sampled.plan.holdCount, finished: finished, fittedSeconds: fittedSeconds)
     }
     private func keepProgress() {
         guard let clock else { return }
