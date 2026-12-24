@@ -44,6 +44,8 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         let generation = sessionGeneration
         let batch = UUID().uuidString
         let scheduledAt = Date()
+        let status = await center.notificationSettings().authorizationStatus
+        guard status != .notDetermined && status != .denied else { return }
         let remaining = plan.phases.filter { $0.end > elapsed + 0.5 }
         // Reserve the last slot for completion, even for a very long routine.
         let selected = Array(remaining.dropLast().prefix(58)) + Array(remaining.suffix(1))

@@ -35,7 +35,7 @@ struct SettingsView: View {
                 Text("Spoken names and haptics are provided while the app is visible. Calls or disconnected headphones pause audio sessions. Force-quitting the app stops audio.")
             } header: { Text("When the screen is locked") } footer: { Text("This uses the standard media panel, not a separate Lock Screen widget or Live Activity.") }
             .font(.subheadline)
-            Section("A gentle intention") { Stepper("\(store.data.preferences.weeklyGoal) sessions per week", value: $store.data.preferences.weeklyGoal, in: 1...14) }
+            Section("A gentle intention") { Stepper("\(countText(store.data.preferences.weeklyGoal, "session")) per week", value: $store.data.preferences.weeklyGoal, in: 1...14) }
             Section {
                 Toggle("Daily reminder", isOn: $store.data.preferences.reminderEnabled)
                 DatePicker("Time", selection: $reminderDate, displayedComponents: .hourAndMinute).disabled(!store.data.preferences.reminderEnabled)
@@ -90,14 +90,14 @@ struct SettingsView: View {
             }
             catch { notice = "Could not import that file: \(error.localizedDescription)" }
         }
-        .confirmationDialog("Add \(imported.count) routines and \(importedMoves.count) saved moves?", isPresented: $confirmImport, titleVisibility: .visible) {
-            Button("Import as new copies") { store.importRoutines(imported, moves: importedMoves); notice = "Added \(imported.count) routines and \(importedMoves.count) saved moves."; imported = []; importedMoves = [] }
+        .confirmationDialog("Add \(countText(imported.count, "routine")) and \(countText(importedMoves.count, "saved move"))?", isPresented: $confirmImport, titleVisibility: .visible) {
+            Button("Import as new copies") { store.importRoutines(imported, moves: importedMoves); notice = "Added \(countText(imported.count, "routine")) and \(countText(importedMoves.count, "saved move"))."; imported = []; importedMoves = [] }
             Button("Cancel", role: .cancel) { imported = []; importedMoves = [] }
         } message: { Text("Your existing routines and journal will be kept.") }
         .alert("Replace everything in the app?", isPresented: Binding(get: { restoring != nil }, set: { if !$0 { restoring = nil } }), presenting: restoring) { data in
             Button("Replace", role: .destructive) { restore(data) }
             Button("Cancel", role: .cancel) {}
-        } message: { data in Text("The backup has \(data.routines.count) routines and \(data.history.count) journal entries. It replaces your current routines, moves, journal and settings.") }
+        } message: { data in Text("The backup has \(countText(data.routines.count, "routine")) and \(data.history.count) journal \(data.history.count == 1 ? "entry" : "entries"). It replaces your current routines, moves, journal and settings.") }
         .confirmationDialog("Clear all session history?", isPresented: $clearHistory, titleVisibility: .visible) {
             Button("Clear history", role: .destructive) { store.data.history = []; store.save() }
         } message: { Text("This removes your journal, streak and progress totals. Your routines stay saved.") }
@@ -121,7 +121,7 @@ struct SettingsView: View {
         Task {
             defer { reminderBusy = false }
             do { try await NotificationService.shared.scheduleReminder(store.data.preferences); notice = store.data.preferences.reminderEnabled ? "Your daily reminder is set." : "Your reminder is turned off." }
-            catch { notice = error.localizedDescription }
+            catch { store.data.preferences.reminderEnabled = false; notice = error.localizedDescription }
         }
     }
 }

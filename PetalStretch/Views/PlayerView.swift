@@ -111,7 +111,7 @@ struct SessionSummary: View {
                     VStack(spacing: 8) { Text(durationText(record.practicedSeconds)).font(.title2); Text("time stretching").font(.caption) }.frame(maxWidth: .infinity)
                     Divider()
                     VStack(spacing: 8) { Text("\(record.completedHolds) / \(record.totalHolds)").font(.title2); Text("full holds").font(.caption) }.frame(maxWidth: .infinity)
-                }.foregroundStyle(Petal.ink).frame(height: 65).petalCard()
+                }.foregroundStyle(Petal.ink).fixedSize(horizontal: false, vertical: true).frame(minHeight: 65).petalCard()
                 VStack(alignment: .leading, spacing: 13) {
                     BalletHeading("How do you feel?", 35, centered: true).fixedSize(horizontal: false, vertical: true)
                     ViewThatFits {
@@ -128,6 +128,7 @@ struct SessionSummary: View {
     @ViewBuilder private var feelingButtons: some View {
         ForEach(["Relaxed", "Energised", "Same", "Uncomfortable"], id: \.self) { feeling in
             Button(feeling) { record.feeling = feeling }.font(.caption.weight(.medium)).padding(.horizontal, 10).padding(.vertical, 12).background(record.feeling == feeling ? Petal.blush : .white, in: Capsule()).foregroundStyle(Petal.rose)
+                .accessibilityAddTraits(record.feeling == feeling ? .isSelected : [])
         }
     }
 }

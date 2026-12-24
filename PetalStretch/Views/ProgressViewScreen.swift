@@ -85,7 +85,7 @@ struct ProgressViewScreen: View {
     }
     private func journalRow(_ record: SessionRecord) -> some View {
         HStack(alignment: .top) {
-            Image(systemName: record.complete ? "checkmark.circle.fill" : "circle.lefthalf.filled").foregroundStyle(Petal.rose)
+            Image(systemName: record.complete ? "checkmark.circle.fill" : "circle.lefthalf.filled").foregroundStyle(Petal.rose).accessibilityLabel(record.complete ? "Completed" : "Partial")
             VStack(alignment: .leading, spacing: 6) {
                 Text(record.routineName).font(.headline).foregroundStyle(Petal.ink)
                 Text(record.date.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(Petal.muted)
@@ -100,7 +100,7 @@ struct ProgressViewScreen: View {
         VStack(spacing: 8) { Image(systemName: symbol).foregroundStyle(Petal.rose); Text(value).font(.system(.title, design: .serif)); Text(label).font(.caption).foregroundStyle(Petal.muted) }.frame(maxWidth: .infinity).padding(.vertical, 18).background(.white, in: RoundedRectangle(cornerRadius: 20)).foregroundStyle(Petal.ink)
     }
     private func milestone(_ title: String, detail: String, achieved: Bool) -> some View {
-        HStack { Image(systemName: achieved ? "checkmark.seal.fill" : "seal").font(.title2).foregroundStyle(achieved ? Petal.rose : Petal.muted.opacity(0.5)); VStack(alignment: .leading, spacing: 3) { Text(title).font(.subheadline.weight(.medium)); Text(detail).font(.caption).foregroundStyle(Petal.muted) }; Spacer() }
+        HStack { Image(systemName: achieved ? "checkmark.seal.fill" : "seal").font(.title2).foregroundStyle(achieved ? Petal.rose : Petal.muted.opacity(0.5)).accessibilityLabel(achieved ? "Reached" : "Not reached yet"); VStack(alignment: .leading, spacing: 3) { Text(title).font(.subheadline.weight(.medium)); Text(detail).font(.caption).foregroundStyle(Petal.muted) }; Spacer() }
     }
 }
 
@@ -110,7 +110,8 @@ struct HistoryEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State private var record: SessionRecord
     @State private var confirmDelete = false
-    init(record: SessionRecord) { _record = State(initialValue: record) }
+    private let original: SessionRecord
+    init(record: SessionRecord) { original = record; _record = State(initialValue: record) }
     var body: some View {
         NavigationStack {
             Form {
@@ -131,6 +132,6 @@ struct HistoryEditor: View {
                 .navigationTitle("Session journal").navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }; ToolbarItem(placement: .confirmationAction) { Button("Save") { store.updateRecord(record); dismiss() } } }
                 .confirmationDialog("Delete this journal entry?", isPresented: $confirmDelete, titleVisibility: .visible) { Button("Delete", role: .destructive) { store.data.history.removeAll { $0.id == record.id }; store.save(); dismiss() } }
-        }.tint(Petal.rose)
+        }.tint(Petal.rose).interactiveDismissDisabled(record.note != original.note || record.feeling != original.feeling)
     }
 }

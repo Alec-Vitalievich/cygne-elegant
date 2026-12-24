@@ -21,6 +21,7 @@ final class SessionController: ObservableObject {
     private var lastPhaseID: Int?
     private var lastCountdown: Int?
     private var isInBackground = false
+    private var pausedByAudio = false
     private var store: AppStore?
     private var sessionID = UUID()
     private var fittedSeconds: Int?
@@ -43,11 +44,11 @@ final class SessionController: ObservableObject {
         }
         notificationToken = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] notification in
             guard let raw = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt, raw == AVAudioSession.InterruptionType.began.rawValue else { return }
-            Task { @MainActor in self?.pause(); self?.message = "Session paused for an audio interruption. Resume when you’re ready." }
+            Task { @MainActor in self?.pauseForAudio("Session paused for an audio interruption. Resume when you’re ready.") }
         }
         routeToken = NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] notification in
             guard let reason = notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt, reason == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue else { return }
-            Task { @MainActor in self?.pause(); self?.message = "Audio device disconnected. Your session is paused." }
+            Task { @MainActor in self?.pauseForAudio("Audio device disconnected. Your session is paused.") }
         }
     }
 
@@ -56,7 +57,7 @@ final class SessionController: ObservableObject {
         if let error = routine.validationError { message = error; return }
         self.store = store; prefs = store.data.preferences
         guideVoice = prefs.voice ? EnglishVoice.selected(prefs.englishVoiceID, from: EnglishVoice.installed()) : nil
-        result = nil; message = nil; lastPhaseID = nil; lastCountdown = nil; sessionID = UUID()
+        result = nil; message = nil; lastPhaseID = nil; lastCountdown = nil; sessionID = UUID(); pausedByAudio = false
         fittedSeconds = fitted ? routine.totalSeconds : nil
         clock = SessionClock(plan: SessionPlan(routine: routine)); isPresented = true
         preparing = true
@@ -77,18 +78,27 @@ final class SessionController: ObservableObject {
                     self.prefs.ambient = false
                 }
             }
-            if !self.prefs.ambient && !Task.isCancelled {
-                do {
-                    let allowed = try await NotificationService.shared.permission()
-                    if !allowed { self.message = "Background notifications are off. Keep the app visible for transition cues, or enable notifications in iPhone Settings." }
-                } catch { self.message = "Background notifications are unavailable. Keep the app visible for cues." }
-            }
             guard !Task.isCancelled, self.clock != nil else { return }
             self.preparing = false
             self.installCommands()
             self.resume()
             self.timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in Task { @MainActor in self?.tick() } }
             if let timer = self.timer { RunLoop.main.add(timer, forMode: .common) }
+            if !self.prefs.ambient { self.askForAlerts() }
+        }
+    }
+    /// The session doesn’t wait for this answer, which can come late or never.
+    private func askForAlerts() {
+        let asked = sessionID
+        Task { [weak self] in
+            let problem: String?
+            do {
+                problem = try await NotificationService.shared.permission() ? nil : "Background notifications are off. Keep the app visible for transition cues, or enable notifications in iPhone Settings."
+            } catch { problem = "Background notifications are unavailable. Keep the app visible for cues." }
+            // Ignore an answer that arrives after this session has ended.
+            guard let self, self.sessionID == asked, self.clock != nil else { return }
+            if let problem { self.message = self.message ?? problem }
+            else { self.scheduleBackgroundAlertsIfNeeded() }
         }
     }
 
@@ -99,6 +109,7 @@ final class SessionController: ObservableObject {
     }
     func resume() {
         guard clock != nil, !preparing else { return }
+        if pausedByAudio { pausedByAudio = false; message = nil }
         do { try activateAudio() }
         catch { message = "Audio is unavailable: \(error.localizedDescription)" }
         if let player { player.currentTime = clock?.elapsed ?? 0; if !player.play() { message = "Audio did not start. Keep the app visible and check your sound output." } }
@@ -110,6 +121,7 @@ final class SessionController: ObservableObject {
         UIApplication.shared.isIdleTimerDisabled = false
         NotificationService.shared.cancelSession(); updateNowPlaying(); keepProgress()
     }
+    private func pauseForAudio(_ reason: String) { pause(); message = reason; pausedByAudio = true }
     func toggle() { clock?.isRunning == true ? pause() : resume() }
     func skip() {
         guard let phase else { return }; seek(phase.end)
@@ -127,9 +139,10 @@ final class SessionController: ObservableObject {
         else { announcePhase(force: true); updateNowPlaying(); scheduleBackgroundAlertsIfNeeded() }
     }
     func tick() {
-        guard clock?.isRunning == true else { return }
         clock?.sample()
+        // Pausing or leaving the app can also reach the end, so check this before isRunning.
         if clock?.finished == true { finish(completed: true); return }
+        guard clock?.isRunning == true else { return }
         announcePhase(force: false)
         if !prefs.ambient && !isInBackground && prefs.beeps && prefs.countdown && remaining <= 3 && remaining > 0 && lastCountdown != remaining {
             lastCountdown = remaining; playCue()
@@ -176,6 +189,7 @@ final class SessionController: ObservableObject {
         let record = record(clock, finished: completed)
         if record.practicedSeconds > 0 { store?.addRecord(record) }
         result = record; cleanup(); self.clock = nil; preparing = false
+        if completed && !prefs.ambient && !isInBackground && prefs.beeps { playCue() }
         if prefs.haptics { UINotificationFeedbackGenerator().notificationOccurred(.success) }
     }
     func cancelPreparation() { cleanup(); clock = nil; preparing = false; isPresented = false }
@@ -191,11 +205,14 @@ final class SessionController: ObservableObject {
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
     func backgroundChanged(_ background: Bool) {
+        // A session that ended while the app was away finishes without a late chime.
+        if !background && isInBackground { clock?.sample(); if clock?.finished == true { finish(completed: true) } }
         isInBackground = background
         if background { clock?.sample(); keepProgress(); speech.stopSpeaking(at: .immediate); scheduleBackgroundAlertsIfNeeded() }
         else { NotificationService.shared.cancelSession(); tick(); updateNowPlaying() }
     }
     private func scheduleBackgroundAlertsIfNeeded() {
+        clock?.sample()
         guard isInBackground, !prefs.ambient, let clock, clock.isRunning else { return }
         Task {
             guard self.isInBackground, self.clock?.isRunning == true, !self.prefs.ambient else { return }

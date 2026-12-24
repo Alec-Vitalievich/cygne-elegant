@@ -57,7 +57,7 @@ struct RoutineIconPicker: View {
                         ForEach(emojiChoices, id: \.self) { emoji in
                             Button { routine.emoji = emoji } label: {
                                 Text(emoji).font(.system(size: 29)).frame(maxWidth: .infinity).frame(height: 54).background(routine.emoji == emoji ? Petal.blush : .white, in: RoundedRectangle(cornerRadius: 15))
-                            }.buttonStyle(.plain).accessibilityLabel("Choose \(emoji)")
+                            }.buttonStyle(.plain).accessibilityLabel("Choose \(emoji)").accessibilityAddTraits(routine.emoji == emoji ? .isSelected : [])
                         }
                     }
                 } else {
@@ -65,7 +65,7 @@ struct RoutineIconPicker: View {
                         ForEach(RoutineSymbol.all) { icon in
                             Button { routine.symbol = icon.symbol; routine.emoji = nil } label: {
                                 VStack(spacing: 9) { Image(systemName: icon.symbol).font(.title2); Text(icon.name).font(.caption) }.frame(maxWidth: .infinity).frame(height: 80).background(routine.symbol == icon.symbol ? Petal.blush : .white, in: RoundedRectangle(cornerRadius: 17)).foregroundStyle(Petal.rose)
-                            }.buttonStyle(.plain)
+                            }.buttonStyle(.plain).accessibilityAddTraits(routine.symbol == icon.symbol ? .isSelected : [])
                         }
                     }
                 }

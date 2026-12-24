@@ -38,8 +38,15 @@ struct RootView: View {
                     HStack { Image(systemName: "play.circle.fill"); Text(session.phase?.title ?? "Preparing your session"); Spacer(); Text(clockText(session.remaining)).monospacedDigit() }
                         .font(.subheadline.weight(.semibold)).padding().foregroundStyle(.white).background(Petal.rose)
                 }
+            } else if session.result != nil && !session.isPresented {
+                Button { session.isPresented = true } label: {
+                    HStack { Image(systemName: "checkmark.circle.fill"); Text("Session finished"); Spacer(); Text("See summary") }
+                        .font(.subheadline.weight(.semibold)).padding().foregroundStyle(.white).background(Petal.rose)
+                }
             }
         }
+        // A new day changes the streak and this week’s count, even when nothing is edited.
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in store.objectWillChange.send() }
         .fullScreenCover(isPresented: $session.isPresented) { PlayerView().environmentObject(store).environmentObject(session) }
         .alert("Cygne Élégant", isPresented: Binding(get: { store.errorMessage != nil }, set: { if !$0 { store.errorMessage = nil } })) {
             Button("OK") { store.errorMessage = nil }

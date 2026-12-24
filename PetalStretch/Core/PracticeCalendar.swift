@@ -80,6 +80,18 @@ struct PracticeMonth {
     }
 }
 
+/// Days in a row with a session that counts, up to today, or to yesterday while today is still open.
+func practiceStreak(_ history: [SessionRecord], today: Date, calendar: Calendar) -> Int {
+    let days = Set(history.filter(\.counts).map { calendar.startOfDay(for: $0.date) })
+    // A clock change can skip midnight, so find the start of each day again.
+    func dayBefore(_ day: Date) -> Date { calendar.startOfDay(for: calendar.date(byAdding: .day, value: -1, to: day)!) }
+    var day = calendar.startOfDay(for: today)
+    if !days.contains(day) { day = dayBefore(day) }
+    var count = 0
+    while days.contains(day) { count += 1; day = dayBefore(day) }
+    return count
+}
+
 /// "45 seconds" or "12 minutes", in full so VoiceOver reads it well.
 func practiceText(_ seconds: Int) -> String {
     seconds < 60 ? countText(max(0, seconds), "second") : countText(seconds / 60, "minute")

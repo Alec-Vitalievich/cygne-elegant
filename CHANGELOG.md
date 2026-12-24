@@ -1,3 +1,14 @@
+# Cygne Élégant 2.4.1
+
+Fixes and polish. Sessions start straight away, without waiting for an answer about notifications, and no longer get stuck if they end just as they pause.
+
+- With transition chimes on, a session on screen now ends with a chime.
+- If you minimise the player, a **Session finished** bar opens your summary when the session ends.
+- Swiping down no longer throws away changes to a routine, stretch or journal entry. Tap **Cancel** to discard them.
+- The daily reminder switches itself off if it can’t be set, instead of looking as if it’s on.
+- The paused message goes away when you resume. The weekly count and streak refresh on a new day.
+- VoiceOver says which options are selected, and numbers and totals fit better with large text.
+
 # Cygne Élégant 2.4.0
 
 See your practice days on a calendar. Under **Progress**, hearts mark the days you stretched, with the month’s minutes, sessions and practice days below. Tap a day to see just its sessions. The journal now shows which sessions you started from **Fit my time**, and long journals scroll more smoothly.
