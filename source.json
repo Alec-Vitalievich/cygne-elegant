@@ -14,6 +14,16 @@
       "localizedDescription": "Illustrated stretching routines, voice cues and a custom timer.",
       "versions": [
         {
+          "version": "2.4.1",
+          "buildVersion": "10",
+          "size": 6148849,
+          "sha256": "4532b3f90a865a7b6b2eb6d5eb9f7f3e9072de88f0ba7bbab8dfdf6684b18dd6",
+          "minOSVersion": "17.0",
+          "downloadURL": "https://github.com/Alec-Vitalievich/cygne-elegant/releases/download/v2.4.1/CygneElegant.ipa",
+          "date": "2026-12-24T17:07:08Z",
+          "localizedDescription": "Sessions start straight away and always finish properly, and swiping down no longer loses your edits"
+        },
+        {
           "version": "2.4.0",
           "buildVersion": "9",
           "size": 6138175,
