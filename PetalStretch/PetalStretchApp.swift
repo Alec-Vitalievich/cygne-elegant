@@ -41,7 +41,7 @@ struct RootView: View {
             }
         }
         .fullScreenCover(isPresented: $session.isPresented) { PlayerView().environmentObject(store).environmentObject(session) }
-        .alert("Couldn’t save that change", isPresented: Binding(get: { store.errorMessage != nil }, set: { if !$0 { store.errorMessage = nil } })) {
+        .alert("Cygne Élégant", isPresented: Binding(get: { store.errorMessage != nil }, set: { if !$0 { store.errorMessage = nil } })) {
             Button("OK") { store.errorMessage = nil }
         } message: { Text(store.errorMessage ?? "") }
     }
