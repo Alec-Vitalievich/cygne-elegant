@@ -223,6 +223,28 @@ let futureBytes = try JSONEncoder().encode(invalidTransfer)
 expect((try? RoutineArchive.readTransfer(futureBytes)) == nil, "Reject unsupported transfer versions")
 let oversized = Routine(steps: (0..<51).map { _ in StretchStep(seconds: 5, bothSides: true) }, groupSides: true)
 expect((try? RoutineArchive.forPetalStretch([oversized])) == nil, "Never truncate large grouped sequences")
+
+var everything = notebook
+everything.history = original.history
+everything.preferences.weeklyGoal = 5
+let fullBytes = try JSONEncoder().encode(FullBackup(data: everything))
+if case .backup(let back) = try ImportedFile.read(fullBytes) {
+    expect(back.routines == everything.routines && back.moves == everything.moves, "Full backup keeps routines and moves")
+    expect(back.history.map(\.id) == original.history.map(\.id) && back.preferences == everything.preferences, "Full backup keeps the journal and settings")
+} else { expect(false, "Recognise a full backup") }
+if case .routines(let shared) = try ImportedFile.read(v1Bytes) { expect(shared.routines.count == 1, "Routine files still import as routines") }
+else { expect(false, "Recognise a routine file") }
+var futureBackup = FullBackup(data: everything)
+futureBackup.version = 2
+expect((try? ImportedFile.read(JSONEncoder().encode(futureBackup))) == nil, "Reject backups from a newer version")
+var damaged = everything
+damaged.routines.append(damaged.routines[0])
+expect((try? ImportedFile.read(JSONEncoder().encode(FullBackup(data: damaged)))) == nil, "Reject a backup with duplicate routines")
+var olderBackup = everything
+olderBackup.version = 3
+let upgraded = try olderBackup.checked()
+expect(upgraded.version == 5, "Upgrade data from an older version")
+expect((try? ImportedFile.read(Data("{}".utf8))) == nil, "Reject unrelated files")
 if let fixture = CommandLine.arguments.dropFirst().first {
     let importedFixture = try RoutineArchive.readTransfer(Data(contentsOf: URL(fileURLWithPath: fixture)))
     expect(importedFixture.routines.first?.totalSeconds == 22, "Read original Petal Stretch sample export")

@@ -6,9 +6,10 @@ Open **START-HERE.html** for the illustrated update guide and side-order preview
 
 Keep your existing installation until you have checked your data. Save a JSON backup before updating. Reuse the same signing team and bundle identifier. The app keeps the original PetalStretch storage path.
 
-- **Petal Stretch to Cygne** — In Petal Stretch, choose **Settings → Export all routines** and save to Files. In Cygne Élégant use **Settings → Import Cygne or Petal Stretch JSON**, choose the file and confirm. Skip this if an in-place update already shows your routines. Import adds new copies.
+- **Petal Stretch to Cygne** — In Petal Stretch, choose **Settings → Export all routines** and save to Files. In Cygne Élégant use **Settings → Restore or import a file**, choose the file and confirm. Skip this if an in-place update already shows your routines. Import adds new copies.
 - **Cygne to Petal Stretch** — Use **Export for Petal Stretch** in Settings or on the routine’s menu. In Petal Stretch, choose **Settings → Import routines**. New poses appear as custom moves in Petal Stretch. Side groups become separate left/right steps in the original order where necessary. Large transfers must fit the older app’s limits of 100 steps per routine, 200 routines and 50 MB. Saved moves, history and preferences are excluded.
-- **Cygne to Cygne** — Use **Export routines & moves** to retain the full library. Routine exports do not include journal entries or preferences.
+- **To a new iPhone** — Use **Settings → Back up everything**, then **Restore or import a file** on the new phone. The backup includes routines, moves, photos, the journal and settings. Restoring replaces the data in the app.
+- **Cygne to Cygne** — Use **Export routines & moves** to share a library. It does not include journal entries or preferences.
 
 ## Voice and illustrations
 
@@ -23,7 +24,7 @@ Discover contains all 47 illustrated moves. Forward fold lunge is the kneeling h
 - Use **Discover → My moves → New move** or enable **Save a copy to My moves** in stretch details. Tap **Done** to store a copy even if you later cancel the routine. Use **My moves & illustrations** to add copies to any routine. Edit saved moves in Discover or swipe left to remove them. Existing copies are independent.
 - Choose **Routine icon → Emoji** or **Symbols**. Enter up to three characters or use the grid. New routines start with a swan.
 - Large routine cards show the first move. A saved photo takes priority over a linked image, then the bundled sketch. Custom moves without an image use ballet slippers. Sketches are visual reminders. Use the written side labels for timing.
-- **Settings → Export routines & moves** includes the reusable library. Exporting a single routine shares only that routine. Exports include any embedded photos, notes and links. Journal entries and app settings stay on device.
+- **Settings → Export routines & moves** includes the reusable library. Exporting a single routine shares only that routine. Exports include any embedded photos, notes and links. Journal entries and app settings are only in **Back up everything**.
 
 ## Project details
 

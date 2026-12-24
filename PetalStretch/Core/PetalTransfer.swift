@@ -98,3 +98,47 @@ extension RoutineArchive {
         return RoutineArchive(version: 2, routines: copies)
     }
 }
+
+/// Everything in the app, for moving to another iPhone. Restoring replaces the current data.
+/// Routine exports stay separate, because people share those with friends.
+struct FullBackup: Codable {
+    static let currentFormat = "CygneElegant.backup"
+    var format = FullBackup.currentFormat
+    var version = 1
+    var data: AppData
+}
+
+enum ImportedFile {
+    case routines(RoutineArchive)
+    case backup(AppData)
+
+    static func read(_ bytes: Data) throws -> ImportedFile {
+        struct Header: Decodable { var format: String? }
+        guard bytes.count <= FileLimit.backup else { throw TransferError.issue("The maximum backup size is 250 MB.") }
+        guard try JSONDecoder().decode(Header.self, from: bytes).format == FullBackup.currentFormat else {
+            return .routines(try RoutineArchive.readTransfer(bytes))
+        }
+        let backup = try JSONDecoder().decode(FullBackup.self, from: bytes)
+        guard backup.version == 1 else { throw TransferError.issue("This backup was made by a newer version. Update Cygne Élégant before restoring it.") }
+        return .backup(try backup.data.checked())
+    }
+}
+
+enum FileLimit { static let backup = 250_000_000 }
+
+extension AppData {
+    /// Validates data from the saved file or a backup, then upgrades it to the current version.
+    func checked() throws -> AppData {
+        guard (1...5).contains(version) else { throw TransferError.issue("This data was saved by a newer version. Update Cygne Élégant before editing it.") }
+        guard routines.allSatisfy({ $0.validationError == nil }), Set(routines.map(\.id)).count == routines.count else {
+            throw TransferError.issue("The saved routines could not be validated.")
+        }
+        guard Set(moves.map(\.id)).count == moves.count,
+              moves.allSatisfy({ Routine(steps: [$0]).validationError == nil }) else {
+            throw TransferError.issue("The saved moves could not be validated.")
+        }
+        var copy = self
+        copy.migrateToCurrentVersion()
+        return copy
+    }
+}

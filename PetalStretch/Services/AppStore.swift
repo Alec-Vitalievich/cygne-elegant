@@ -15,22 +15,39 @@ final class AppStore: ObservableObject {
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             if FileManager.default.fileExists(atPath: fileURL.path) {
-                var decoded = try JSONDecoder().decode(AppData.self, from: Data(contentsOf: fileURL))
-                guard (1...5).contains(decoded.version) else { throw StoreError.message("This data was saved by a newer version. Update Cygne Élégant before editing it.") }
-                guard decoded.routines.allSatisfy({ $0.validationError == nil }), Set(decoded.routines.map(\.id)).count == decoded.routines.count else { throw StoreError.message("The saved routines could not be validated.") }
-                guard Set(decoded.moves.map(\.id)).count == decoded.moves.count,
-                      decoded.moves.allSatisfy({ Routine(steps: [$0]).validationError == nil }) else {
-                    throw StoreError.message("The saved moves could not be validated.")
-                }
-                let needsMigration = decoded.version < 5
-                decoded.migrateToCurrentVersion()
-                data = decoded
-                if needsMigration { try JSONEncoder().encode(data).write(to: fileURL, options: .atomic) }
+                let decoded = try JSONDecoder().decode(AppData.self, from: Data(contentsOf: fileURL))
+                data = try decoded.checked()
+                if decoded.version < data.version { try JSONEncoder().encode(data).write(to: fileURL, options: .atomic) }
             }
         } catch {
             writesAllowed = false
-            errorMessage = "Your saved file could not be opened and has been kept intact. Changes in this launch cannot be saved. \(error.localizedDescription)"
+            errorMessage = "Your saved file could not be opened and has been kept intact. Changes in this launch cannot be saved. If you have a full backup, restore it in Settings. \(error.localizedDescription)"
         }
+        recoverSession()
+    }
+
+    // A session in progress is kept here, so practice time survives a crash or force quit.
+    private static let unfinishedKey = "unfinishedSession"
+    static func keepUnfinished(_ record: SessionRecord?) {
+        let bytes = record.flatMap { try? JSONEncoder().encode($0) }
+        UserDefaults.standard.set(bytes, forKey: unfinishedKey)
+    }
+    private func recoverSession() {
+        guard writesAllowed, let bytes = UserDefaults.standard.data(forKey: Self.unfinishedKey) else { return }
+        Self.keepUnfinished(nil)
+        if let record = try? JSONDecoder().decode(SessionRecord.self, from: bytes) { addRecord(record) }
+    }
+    func restore(_ backup: AppData) throws {
+        if !writesAllowed {
+            // Keep the file that couldn’t be opened, and start a new one from the backup.
+            if FileManager.default.fileExists(atPath: fileURL.path) {
+                let kept = "petal-data unreadable \(Int(Date().timeIntervalSince1970)).json"
+                try FileManager.default.moveItem(at: fileURL, to: fileURL.deletingLastPathComponent().appendingPathComponent(kept))
+            }
+            writesAllowed = true
+        }
+        data = backup
+        save()
     }
 
     func save() {
@@ -65,12 +82,12 @@ final class AppStore: ObservableObject {
         data.savedMoves = data.moves.filter { $0.id != id }
         save()
     }
-    func readArchive(_ url: URL) throws -> RoutineArchive {
+    func readFile(_ url: URL) throws -> ImportedFile {
         let access = url.startAccessingSecurityScopedResource()
         defer { if access { url.stopAccessingSecurityScopedResource() } }
         let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
-        guard size <= 50_000_000 else { throw StoreError.message("Choose a routine file smaller than 50 MB.") }
-        return try RoutineArchive.readTransfer(Data(contentsOf: url))
+        guard size <= FileLimit.backup else { throw StoreError.message("Choose a file smaller than 250 MB.") }
+        return try ImportedFile.read(Data(contentsOf: url))
     }
     func importRoutines(_ routines: [Routine], moves: [StretchStep]) {
         for move in moves { data.saveMove(move.freshCopy()) }
@@ -119,5 +136,44 @@ struct RoutineDocument: FileDocument {
             throw TransferError.issue("This export exceeds the 50 MB or 200 routine limit. Export individual routines instead.")
         }
         return FileWrapper(regularFileWithContents: data)
+    }
+}
+
+struct BackupDocument: FileDocument {
+    static var readableContentTypes: [UTType] { [.json] }
+    let backup: FullBackup
+    init(_ data: AppData) { backup = FullBackup(data: data) }
+    init(configuration: ReadConfiguration) throws {
+        backup = try JSONDecoder().decode(FullBackup.self, from: configuration.file.regularFileContents ?? Data())
+    }
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        let bytes = try JSONEncoder().encode(backup)
+        guard bytes.count <= FileLimit.backup else { throw TransferError.issue("This backup is over 250 MB. Remove some stretch photos and try again.") }
+        return FileWrapper(regularFileWithContents: bytes)
+    }
+}
+
+/// Any file that Settings can save.
+enum SettingsExport: FileDocument {
+    case routines(RoutineDocument), backup(BackupDocument)
+    static var readableContentTypes: [UTType] { [.json] }
+    init(configuration: ReadConfiguration) throws { self = .backup(try BackupDocument(configuration: configuration)) }
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        switch self {
+        case .routines(let file): return try file.fileWrapper(configuration: configuration)
+        case .backup(let file): return try file.fileWrapper(configuration: configuration)
+        }
+    }
+    var filename: String {
+        switch self {
+        case .routines(let file): return file.archive.version == 2 ? "Petal-Stretch-Routines" : "Cygne-Elegant-Routines"
+        case .backup: return "Cygne-Elegant-Backup"
+        }
+    }
+    var confirmation: String {
+        switch self {
+        case .routines: return "Your routines have been exported."
+        case .backup: return "Your backup has been saved."
+        }
     }
 }
