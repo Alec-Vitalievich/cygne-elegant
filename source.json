@@ -14,6 +14,16 @@
       "localizedDescription": "Illustrated stretching routines, voice cues and a custom timer.",
       "versions": [
         {
+          "version": "2.2.0",
+          "buildVersion": "7",
+          "size": 6034288,
+          "sha256": "df502071104385354f9a999f6edc718089f4dff2191f3aaaf7243a5050943ce4",
+          "minOSVersion": "17.0",
+          "downloadURL": "https://github.com/Alec-Vitalievich/cygne-elegant/releases/download/v2.2.0/CygneElegant.ipa",
+          "date": "2026-12-24T14:08:54Z",
+          "localizedDescription": "Back up everything, including your journal and settings, and keep practice time if the app closes"
+        },
+        {
           "version": "2.1.1",
           "buildVersion": "6",
           "size": 6014057,
