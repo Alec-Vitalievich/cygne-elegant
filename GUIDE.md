@@ -1,4 +1,4 @@
-# Cygne Élégant · 2.3
+# Cygne Élégant · 2.4
 
 Open **START-HERE.html** for the illustrated update guide and side-order preview. The target and project are still called PetalStretch. The iPhone display name is **Cygne Élégant**. The project targets iOS 17 or later. No third-party dependencies are needed.
 
@@ -19,7 +19,16 @@ Open a routine and choose your minutes under **Fit my time**. Use the plus and m
 - The session stays within the time you choose. Holds change in steps of 5 seconds, so it can finish a little early.
 - Holds go no lower than 10 seconds and at most double, up to 2 minutes, unless you set a shorter or longer time yourself. Up to two extra rounds can be added.
 - If a routine can’t be that short or that long, the app says so and offers its shortest or longest version.
-- Your saved routine never changes. The journal records the holds and time you actually did.
+- Your saved routine never changes. The journal records the holds and time you actually did, with the length of the version you started. Sessions from before version 2.4 don’t have that note.
+
+## Practice calendar
+
+Open **Progress** and scroll to **Your journal**. The arrows move between months, and weeks start on the day set on your iPhone.
+
+- Hearts mark days with a session of 30 seconds or more, the same rule as your streak and weekly goal. One heart is under 5 minutes of stretching that day, two is 5 minutes or more and three is 15 or more.
+- A small dot marks a day with only shorter sessions. They stay in your journal and their time is included in the month’s minutes, but they don’t count as sessions or practice days.
+- Today has an outline. Tap a day to see only its sessions, then **Show all entries** or the same day again to go back.
+- A session belongs to the day it ended.
 
 ## Voice and illustrations
 
