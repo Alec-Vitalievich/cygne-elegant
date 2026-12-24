@@ -14,6 +14,16 @@
       "localizedDescription": "Illustrated stretching routines, voice cues and a custom timer.",
       "versions": [
         {
+          "version": "2.3.0",
+          "buildVersion": "8",
+          "size": 6074031,
+          "sha256": "bc47af1e923d70c21899a31b50bb388d138272d9bacb402c4e3d603eec3aa4eb",
+          "minOSVersion": "17.0",
+          "downloadURL": "https://github.com/Alec-Vitalievich/cygne-elegant/releases/download/v2.3.0/CygneElegant.ipa",
+          "date": "2026-12-24T15:08:16Z",
+          "localizedDescription": "Fit a routine to the time you have, without changing the saved one"
+        },
+        {
           "version": "2.2.0",
           "buildVersion": "7",
           "size": 6034288,
