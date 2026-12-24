@@ -1,4 +1,4 @@
-# Cygne Élégant · 2.1
+# Cygne Élégant · 2.3
 
 Open **START-HERE.html** for the illustrated update guide and side-order preview. The target and project are still called PetalStretch. The iPhone display name is **Cygne Élégant**. The project targets iOS 17 or later. No third-party dependencies are needed.
 
@@ -10,6 +10,16 @@ Keep your existing installation until you have checked your data. Save a JSON ba
 - **Cygne to Petal Stretch** — Use **Export for Petal Stretch** in Settings or on the routine’s menu. In Petal Stretch, choose **Settings → Import routines**. New poses appear as custom moves in Petal Stretch. Side groups become separate left/right steps in the original order where necessary. Large transfers must fit the older app’s limits of 100 steps per routine, 200 routines and 50 MB. Saved moves, history and preferences are excluded.
 - **To a new iPhone** — Use **Settings → Back up everything**, then **Restore or import a file** on the new phone. The backup includes routines, moves, photos, the journal and settings. Restoring replaces the data in the app.
 - **Cygne to Cygne** — Use **Export routines & moves** to share a library. It does not include journal entries or preferences.
+
+## Fit my time
+
+Open a routine and choose your minutes under **Fit my time**. Use the plus and minus buttons for an exact number. You’ll see the total time, rounds and hold times beside your saved ones before you start.
+
+- Every stretch stays, in the same order and on both sides. Preparation and rests keep their usual length. Only rounds and hold times change.
+- The session stays within the time you choose. Holds change in steps of 5 seconds, so it can finish a little early.
+- Holds go no lower than 10 seconds and at most double, up to 2 minutes, unless you set a shorter or longer time yourself. Up to two extra rounds can be added.
+- If a routine can’t be that short or that long, the app says so and offers its shortest or longest version.
+- Your saved routine never changes. The journal records the holds and time you actually did.
 
 ## Voice and illustrations
 
