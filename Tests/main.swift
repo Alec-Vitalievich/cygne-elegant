@@ -245,6 +245,101 @@ olderBackup.version = 3
 let upgraded = try olderBackup.checked()
 expect(upgraded.version == 5, "Upgrade data from an older version")
 expect((try? ImportedFile.read(Data("{}".utf8))) == nil, "Reject unrelated files")
+// Fit my time: only rounds and holds change, and the time chosen is never passed when it can be kept.
+func untouched(_ routine: Routine, like original: Routine) -> Bool {
+    var copy = routine
+    copy.rounds = original.rounds
+    guard copy.steps.count == original.steps.count else { return false }
+    for index in copy.steps.indices { copy.steps[index].seconds = original.steps[index].seconds }
+    return copy == original
+}
+func checkFit(_ original: Routine, _ minutes: Int) {
+    let name = "\(original.name), \(minutes) min"
+    guard let fit = TimeFit(original, minutes: minutes) else { expect(false, "Fit a valid routine: \(name)"); return }
+    let result = fit.routine, budget = minutes * 60, total = result.totalSeconds
+    let expanded = SessionPlan(routine: result)
+    expect(result.validationError == nil, "Fitted routine validates: \(name)")
+    expect(Int(expanded.duration) == total && expanded.holdCount == result.holdCount, "Fitted total matches the timer: \(name)")
+    expect(untouched(result, like: original), "Only rounds and holds change: \(name)")
+    expect(result.roundHolds.map(\.label) == original.roundHolds.map(\.label), "Order and both sides stay: \(name)")
+    for (old, new) in zip(original.steps, result.steps) {
+        expect(new.seconds == old.seconds || new.seconds % 5 == 0, "Holds move in fives: \(name)")
+        expect(new.seconds >= min(old.seconds, 10) && new.seconds <= max(old.seconds, min(120, old.seconds * 2)), "Holds stay sensible: \(name)")
+    }
+    expect((1...min(10, original.rounds + 2)).contains(result.rounds), "Rounds stay sensible: \(name)")
+    for (first, second) in zip(original.steps.indices, original.steps.indices.dropFirst()) where original.steps[first].seconds != original.steps[second].seconds {
+        let longerFirst = original.steps[first].seconds > original.steps[second].seconds
+        expect(longerFirst ? result.steps[first].seconds >= result.steps[second].seconds : result.steps[first].seconds <= result.steps[second].seconds, "Longer stretches stay longer: \(name)")
+    }
+    switch fit.outcome {
+    case .tooShort:
+        expect(total > budget && result.rounds == 1, "Only too long when it can't be shorter: \(name)")
+        expect(zip(original.steps, result.steps).allSatisfy { $1.seconds == min($0.seconds, 10) }, "Offer the very shortest version: \(name)")
+    case .fits: expect(total <= budget && fit.spareSeconds == budget - total, "Never over the time chosen: \(name)")
+    case .tooLong:
+        expect(total < budget && result.rounds == min(10, original.rounds + 2), "Say when the longest version ends early: \(name)")
+        expect(TimeFit(original, minutes: 120)?.routine == result, "One longest version: \(name)")
+    }
+}
+var seed: UInt64 = 20_26
+func pick(_ range: ClosedRange<Int>) -> Int {
+    seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+    return range.lowerBound + Int((seed >> 33) % UInt64(range.count))
+}
+var fitted = Catalog.templates + [routine, noRest, duo, divided]
+while fitted.count < 80 {
+    let odd = pick(0...3) == 0
+    let steps = (0..<pick(1...(fitted.count % 20 == 0 ? 100 : 12))).map { index in
+        StretchStep(name: "Move \(index)", seconds: odd ? pick(5...900) : pick(1...18) * 5, bothSides: pick(0...1) == 1)
+    }
+    let next = Routine(name: "Sweep \(fitted.count)", steps: steps, rounds: pick(1...10), prepareSeconds: pick(0...60), restSeconds: pick(0...4) == 0 ? pick(0...120) : pick(0...10), groupSides: pick(0...1) == 1)
+    if next.validationError == nil { fitted.append(next) }
+}
+for item in fitted {
+    for minutes in 1...120 { checkFit(item, minutes) }
+    let choices = TimeFit.choices(for: item)
+    expect(!choices.isEmpty && choices.count <= 5 && choices == choices.sorted() && choices.allSatisfy(TimeFit.minutes.contains), "Offer a few sensible times")
+    if choices.count > 1 { expect(choices.allSatisfy { TimeFit(item, minutes: $0)?.outcome == .fits }, "Every quick choice fits") }
+}
+let duet = Routine(name: "Duet", steps: [StretchStep(name: "A", seconds: 30, bothSides: true), StretchStep(name: "B", seconds: 60)], rounds: 2, prepareSeconds: 5, restSeconds: 5)
+expect(duet.totalSeconds == 270, "Fixture length")
+let halved = TimeFit(duet, minutes: 3)!.routine
+expect(halved.rounds == 1 && halved.steps.map(\.seconds) == [40, 85], "Drop a round before changing holds a lot")
+let exactly = Routine(name: "Exact", steps: [StretchStep(name: "A", seconds: 33), StretchStep(name: "B", seconds: 27)], rounds: 2, prepareSeconds: 0, restSeconds: 0)
+expect(TimeFit(exactly, minutes: 2)?.routine == exactly && TimeFit(exactly, minutes: 2)?.outcome == .fits, "Leave a routine alone when it already fits exactly")
+let one = TimeFit(exactly, minutes: 1)!.routine
+expect(one.rounds == 1 && one.steps.map(\.seconds) == [33, 27], "Half the time is half the rounds")
+expect(TimeFit(Routine(), minutes: 10) == nil && TimeFit(invalid, minutes: 10) == nil, "Don't fit a routine that can't start")
+expect(TimeFit.choices(for: Routine()).isEmpty, "No times for an empty routine")
+let paused = Routine(name: "Long rests", steps: [StretchStep(seconds: 10)], prepareSeconds: 0, restSeconds: 120)
+expect(TimeFit(paused, minutes: 2)?.routine.totalSeconds == 20 && TimeFit(paused, minutes: 2)?.spareSeconds == 100, "Long rests can leave time over, never push past it")
+expect(TimeFit(duet, minutes: 0)?.spareSeconds == 0, "Nothing to spare when it can't be short enough")
+expect(TimeFit(duet, minutes: 0)?.outcome == .tooShort && TimeFit(duet, minutes: .min)?.outcome == .tooShort, "Zero and negative time")
+expect(TimeFit(duet, minutes: .max)?.routine == TimeFit(duet, minutes: 120)?.routine, "Huge times are capped")
+let brief = Routine(name: "Brief", steps: [StretchStep(seconds: 5)], prepareSeconds: 0, restSeconds: 0)
+expect(TimeFit(brief, minutes: 1)?.outcome == .tooLong && TimeFit(brief, minutes: 1)?.routine.totalSeconds == 30, "Tiny routine stops at its longest version")
+expect(TimeFit.choices(for: brief) == [1], "Tiny routine still offers a time")
+let fullDay = Routine(name: "Two hours", steps: [StretchStep(seconds: 720)], rounds: 10, prepareSeconds: 0, restSeconds: 0)
+expect(fullDay.validationError == nil && TimeFit(fullDay, minutes: 120)?.routine == fullDay, "Two-hour routine keeps its own long holds")
+expect(duet.holdTimesText == "30–60s" && brief.holdTimesText == "5s" && Routine().holdTimesText == "0s", "Hold time wording")
+
+// The timer, the journal numbers and the sound track all follow the fitted session.
+var pictured = duet
+pictured.steps[0].photoData = Data([1, 2, 3]); pictured.steps[0].visualCues = [imageCue]; pictured.grouped = true
+let shorter = TimeFit(pictured, minutes: 2)!.routine
+expect(shorter != pictured && shorter.steps[0].photoData == Data([1, 2, 3]) && shorter.steps[0].cues == [imageCue] && shorter.grouped, "Photos, cues and side order come along")
+var fittedClock = SessionClock(plan: SessionPlan(routine: shorter))
+fittedClock.resume(at: time(0)); fittedClock.sample(at: time(5 + Double(shorter.steps[0].seconds)))
+expect(fittedClock.completedHolds == 1, "A shortened hold counts once its own time is done")
+near(fittedClock.practicedSeconds, Double(shorter.steps[0].seconds), "Practice time follows the shortened hold")
+fittedClock.sample(at: time(120))
+expect(fittedClock.finished && fittedClock.completedHolds == shorter.holdCount && fittedClock.plan.holdCount == shorter.holdCount, "A fitted session can be completed in full")
+near(fittedClock.practicedSeconds, Double(shorter.steps.reduce(0) { $0 + $1.totalHoldSeconds } * shorter.rounds), "Fitted practice time is exact")
+let fittedAudio = try AudioTrackRenderer.render(plan: fittedClock.plan, preferences: preferences)
+defer { try? FileManager.default.removeItem(at: fittedAudio) }
+let fittedSize = try Data(contentsOf: fittedAudio).count
+expect(fittedSize == 44 + shorter.totalSeconds * 8000 * 2, "Sound track matches the fitted length")
+
 if let fixture = CommandLine.arguments.dropFirst().first {
     let importedFixture = try RoutineArchive.readTransfer(Data(contentsOf: URL(fileURLWithPath: fixture)))
     expect(importedFixture.routines.first?.totalSeconds == 22, "Read original Petal Stretch sample export")

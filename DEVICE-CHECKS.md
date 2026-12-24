@@ -13,3 +13,4 @@ Run **bash Scripts/check-on-mac.sh** in the unzipped folder for the model and ti
 8. Check Cygne Élégant, Silky legs, My routines and long titles in the player, detail page, routine cards and journal. Look at accents, swashes and descenders at both default and enlarged text sizes.
 9. With a Japanese system language, try automatic English and a selected English voice at two speeds. Check the preview and an active session.
 10. Export Lunge duet for Petal Stretch. Use a separate old installation to import the JSON. Check for four timed steps in left-left-right-right order and the same overall duration. Do not downgrade your main install to run this test.
+11. Open a routine and choose a time under Fit my time. Compare the preview with the player’s rounds and hold times, finish the session and check the journal. The saved routine should be unchanged. Try 1 minute on a long routine and 120 minutes on a short one, with large text and VoiceOver.
