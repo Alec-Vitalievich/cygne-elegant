@@ -22,6 +22,7 @@ final class SessionController: ObservableObject {
     private var lastCountdown: Int?
     private var isInBackground = false
     private var store: AppStore?
+    private var sessionID = UUID()
     private var notificationToken: NSObjectProtocol?
     private var routeToken: NSObjectProtocol?
     private var commands: [(MPRemoteCommand, Any)] = []
@@ -54,7 +55,7 @@ final class SessionController: ObservableObject {
         if let error = routine.validationError { message = error; return }
         self.store = store; prefs = store.data.preferences
         guideVoice = prefs.voice ? EnglishVoice.selected(prefs.englishVoiceID, from: EnglishVoice.installed()) : nil
-        result = nil; message = nil; lastPhaseID = nil; lastCountdown = nil
+        result = nil; message = nil; lastPhaseID = nil; lastCountdown = nil; sessionID = UUID()
         clock = SessionClock(plan: SessionPlan(routine: routine)); isPresented = true
         preparing = true
         buildTask = Task { [weak self] in
@@ -105,7 +106,7 @@ final class SessionController: ObservableObject {
     func pause() {
         clock?.pause(); player?.pause(); speech.stopSpeaking(at: .immediate)
         UIApplication.shared.isIdleTimerDisabled = false
-        NotificationService.shared.cancelSession(); updateNowPlaying()
+        NotificationService.shared.cancelSession(); updateNowPlaying(); keepProgress()
     }
     func toggle() { clock?.isRunning == true ? pause() : resume() }
     func skip() {
@@ -135,7 +136,7 @@ final class SessionController: ObservableObject {
     private func announcePhase(force: Bool) {
         guard let phase, force || phase.id != lastPhaseID else { return }
         let changed = lastPhaseID != nil && phase.id != lastPhaseID
-        lastPhaseID = phase.id; lastCountdown = nil
+        lastPhaseID = phase.id; lastCountdown = nil; keepProgress()
         guard clock?.isRunning == true else { return }
         if !isInBackground && changed && prefs.haptics { UINotificationFeedbackGenerator().notificationOccurred(.success) }
         if !prefs.ambient && !isInBackground && changed && prefs.beeps { playCue() }
@@ -159,10 +160,18 @@ final class SessionController: ObservableObject {
         guard let url = Bundle.main.url(forResource: "chime", withExtension: "wav") else { return }
         cue = try? AVAudioPlayer(contentsOf: url); cue?.play()
     }
+    private func record(_ clock: SessionClock, finished: Bool) -> SessionRecord {
+        var sampled = clock; sampled.pause()
+        return SessionRecord(id: sessionID, routineName: sampled.plan.routine.name, practicedSeconds: Int(sampled.practicedSeconds.rounded()), completedHolds: sampled.completedHolds, totalHolds: sampled.plan.holdCount, finished: finished)
+    }
+    private func keepProgress() {
+        guard let clock else { return }
+        let record = record(clock, finished: false)
+        if record.practicedSeconds > 0 { AppStore.keepUnfinished(record) }
+    }
     func finish(completed: Bool) {
         guard let clock, result == nil else { return }
-        var sampled = clock; sampled.pause()
-        let record = SessionRecord(routineName: sampled.plan.routine.name, practicedSeconds: Int(sampled.practicedSeconds.rounded()), completedHolds: sampled.completedHolds, totalHolds: sampled.plan.holdCount, finished: completed)
+        let record = record(clock, finished: completed)
         if record.practicedSeconds > 0 { store?.addRecord(record) }
         result = record; cleanup(); self.clock = nil; preparing = false
         if prefs.haptics { UINotificationFeedbackGenerator().notificationOccurred(.success) }
@@ -173,6 +182,7 @@ final class SessionController: ObservableObject {
         buildTask?.cancel(); renderTask?.cancel(); timer?.invalidate(); timer = nil
         player?.stop(); player = nil; cue?.stop(); speech.stopSpeaking(at: .immediate)
         if let trackURL { try? FileManager.default.removeItem(at: trackURL); self.trackURL = nil }
+        AppStore.keepUnfinished(nil)
         NotificationService.shared.cancelSession(); UIApplication.shared.isIdleTimerDisabled = false
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
         for (command, target) in commands { command.removeTarget(target) }; commands = []
@@ -180,7 +190,7 @@ final class SessionController: ObservableObject {
     }
     func backgroundChanged(_ background: Bool) {
         isInBackground = background
-        if background { clock?.sample(); speech.stopSpeaking(at: .immediate); scheduleBackgroundAlertsIfNeeded() }
+        if background { clock?.sample(); keepProgress(); speech.stopSpeaking(at: .immediate); scheduleBackgroundAlertsIfNeeded() }
         else { NotificationService.shared.cancelSession(); tick(); updateNowPlaying() }
     }
     private func scheduleBackgroundAlertsIfNeeded() {

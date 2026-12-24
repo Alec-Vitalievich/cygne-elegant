@@ -10,6 +10,9 @@ struct SettingsView: View {
     @State private var exporting = false
     @State private var exportFile: RoutineDocument?
     @State private var importing = false
+    @State private var backingUp = false
+    @State private var backupFile: BackupDocument?
+    @State private var restoring: AppData?
     @State private var imported: [Routine] = []
     @State private var importedMoves: [StretchStep] = []
     @State private var confirmImport = false
@@ -42,15 +45,23 @@ struct SettingsView: View {
                 Button("Open iPhone notification settings") { if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) } }
             } header: { Text("Make a little space") } footer: { Text("Tap Apply reminder after changing its time or turning it on. Turning it off cancels the existing reminder immediately.") }
             Section {
+                Button { backupFile = BackupDocument(store.data); backingUp = true } label: { Label("Back up everything", systemImage: "externaldrive") }
+                // Attached here because the screen already has an exporter for routines.
+                .fileExporter(isPresented: $backingUp, document: backupFile, contentType: .json, defaultFilename: "Cygne-Elegant-Backup") { result in
+                    switch result { case .success: notice = "Your backup has been saved."; case .failure(let error): notice = error.localizedDescription }
+                }
+                Button { importing = true } label: { Label("Restore or import a file", systemImage: "square.and.arrow.down") }
+                Text("A backup holds your routines, moves, photos, journal and settings. Use it to move to a new iPhone. Restoring replaces what’s in the app now.").font(.caption).foregroundStyle(Petal.muted)
+            } header: { Text("Backup") }
+            Section {
                 Button { exportFile = RoutineDocument(routines: store.data.routines, savedMoves: store.data.moves); exporting = true } label: { Label("Export routines & moves", systemImage: "square.and.arrow.up") }.disabled(store.data.routines.isEmpty && store.data.moves.isEmpty)
                 Button {
                     do { exportFile = try RoutineDocument(petalRoutines: store.data.routines); exporting = true }
                     catch { notice = error.localizedDescription }
                 } label: { Label("Export for Petal Stretch", systemImage: "arrow.up.doc") }
                 .disabled(store.data.routines.isEmpty)
-                Button { importing = true } label: { Label("Import Cygne or Petal Stretch JSON", systemImage: "square.and.arrow.down") }
-                Text("Import adds copies. Use the regular export to keep saved moves and illustrations. Petal Stretch receives routines only, with grouped sides as labelled steps and newer poses as custom moves. Neither format includes your journal or settings.").font(.caption).foregroundStyle(Petal.muted)
-            } header: { Text("Keep & share") }
+                Text("Importing routines adds copies. Use the regular export to keep saved moves and illustrations. Petal Stretch receives routines only, with grouped sides as labelled steps and newer poses as custom moves. Neither format includes your journal or settings, so they’re safe to share.").font(.caption).foregroundStyle(Petal.muted)
+            } header: { Text("Share routines") }
             BariStoreUpdates()
             Section("About Cygne Élégant") {
                 Text("Made for gentle routines, personal timers and a little everyday consistency.")
@@ -73,10 +84,14 @@ struct SettingsView: View {
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
             do {
-                let archive = try store.readArchive(result.get())
-                imported = archive.routines
-                importedMoves = archive.savedMoves ?? []
-                confirmImport = true
+                switch try store.readFile(result.get()) {
+                case .routines(let archive):
+                    imported = archive.routines
+                    importedMoves = archive.savedMoves ?? []
+                    confirmImport = true
+                case .backup(let data):
+                    restoring = data
+                }
             }
             catch { notice = "Could not import that file: \(error.localizedDescription)" }
         }
@@ -84,10 +99,24 @@ struct SettingsView: View {
             Button("Import as new copies") { store.importRoutines(imported, moves: importedMoves); notice = "Added \(imported.count) routines and \(importedMoves.count) saved moves."; imported = []; importedMoves = [] }
             Button("Cancel", role: .cancel) { imported = []; importedMoves = [] }
         } message: { Text("Your existing routines and journal will be kept.") }
+        .alert("Replace everything in the app?", isPresented: Binding(get: { restoring != nil }, set: { if !$0 { restoring = nil } }), presenting: restoring) { data in
+            Button("Replace", role: .destructive) { restore(data) }
+            Button("Cancel", role: .cancel) {}
+        } message: { data in Text("The backup has \(data.routines.count) routines and \(data.history.count) journal entries. It replaces your current routines, moves, journal and settings.") }
         .confirmationDialog("Clear all session history?", isPresented: $clearHistory, titleVisibility: .visible) {
             Button("Clear history", role: .destructive) { store.data.history = []; store.save() }
         } message: { Text("This removes your journal, streak and progress totals. Your routines stay saved.") }
         .alert("Cygne Élégant", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) { Button("OK") { notice = nil } } message: { Text(notice ?? "") }
+    }
+    private func restore(_ data: AppData) {
+        store.restore(data)
+        let preferences = data.preferences
+        reminderDate = Calendar.current.date(from: DateComponents(hour: preferences.reminderHour, minute: preferences.reminderMinute)) ?? Date()
+        // Reminders belong to the phone, so set the restored one up again here.
+        Task {
+            do { try await NotificationService.shared.scheduleReminder(preferences); notice = "Your backup has been restored." }
+            catch { store.data.preferences.reminderEnabled = false; notice = "Your backup has been restored without its reminder. \(error.localizedDescription)" }
+        }
     }
     private func applyReminder() {
         let parts = Calendar.current.dateComponents([.hour, .minute], from: reminderDate)
