@@ -21,7 +21,7 @@ final class AppStore: ObservableObject {
             }
         } catch {
             writesAllowed = false
-            errorMessage = "Your saved file could not be opened and has been kept intact. Changes in this launch cannot be saved. \(error.localizedDescription)"
+            errorMessage = "Your saved file could not be opened and has been kept intact. Changes in this launch cannot be saved. If you have a full backup, restore it in Settings. \(error.localizedDescription)"
         }
         recoverSession()
     }
@@ -37,7 +37,15 @@ final class AppStore: ObservableObject {
         Self.keepUnfinished(nil)
         if let record = try? JSONDecoder().decode(SessionRecord.self, from: bytes) { addRecord(record) }
     }
-    func restore(_ backup: AppData) {
+    func restore(_ backup: AppData) throws {
+        if !writesAllowed {
+            // Keep the file that couldn’t be opened, and start a new one from the backup.
+            if FileManager.default.fileExists(atPath: fileURL.path) {
+                let kept = "petal-data unreadable \(Int(Date().timeIntervalSince1970)).json"
+                try FileManager.default.moveItem(at: fileURL, to: fileURL.deletingLastPathComponent().appendingPathComponent(kept))
+            }
+            writesAllowed = true
+        }
         data = backup
         save()
     }

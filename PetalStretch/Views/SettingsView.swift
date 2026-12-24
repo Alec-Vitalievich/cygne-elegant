@@ -109,7 +109,7 @@ struct SettingsView: View {
         .alert("Cygne Élégant", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) { Button("OK") { notice = nil } } message: { Text(notice ?? "") }
     }
     private func restore(_ data: AppData) {
-        store.restore(data)
+        do { try store.restore(data) } catch { notice = error.localizedDescription; return }
         let preferences = data.preferences
         reminderDate = Calendar.current.date(from: DateComponents(hour: preferences.reminderHour, minute: preferences.reminderMinute)) ?? Date()
         // Reminders belong to the phone, so set the restored one up again here.
