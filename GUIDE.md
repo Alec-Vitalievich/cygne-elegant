@@ -1,4 +1,4 @@
-# Cygne Élégant · 2.4.1
+# Cygne Élégant · 2.5.0
 
 Open **START-HERE.html** for the illustrated update guide and side-order preview. The target and project are still called PetalStretch. The iPhone display name is **Cygne Élégant**. The project targets iOS 17 or later. No third-party dependencies are needed.
 
@@ -20,6 +20,17 @@ Open a routine and choose your minutes under **Fit my time**. Use the plus and m
 - Holds go no lower than 10 seconds and at most double, up to 2 minutes, unless you set a shorter or longer time yourself. Up to two extra rounds can be added.
 - If a routine can’t be that short or that long, the app says so and offers its shortest or longest version.
 - Your saved routine never changes. The journal records the holds and time you actually did, with the length of the version you started. Sessions from before version 2.4 don’t have that note.
+
+## Colours and fonts
+
+Open **Settings → Colours and fonts**. Changes show straight away.
+
+- Choose one of seven colours or your own. The app works out the lighter and darker shades and keeps their contrast, so words stay readable. Sketches and photos keep their own colours.
+- **Text** changes the lettering across the app. **Headings** can stay in the ballet script or match the text.
+- **Text size** starts from the size set on your iPhone. Small is one step below it, Large and Largest are one and two steps above.
+- **Light or dark** is in Settings. The app stays light until you choose Dark or Automatic.
+
+Your look is saved on this iPhone and isn’t part of a backup.
 
 ## Practice calendar
 

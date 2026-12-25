@@ -95,8 +95,8 @@ struct PracticeCalendarCard: View {
         switch day.hearts {
         case 0: return .clear
         case 1: return Petal.blush
-        case 2: return Color(red: 0.90, green: 0.66, blue: 0.75)
-        default: return Petal.rose
+        case 2: return Petal.heart
+        default: return Petal.roseFill
         }
     }
 

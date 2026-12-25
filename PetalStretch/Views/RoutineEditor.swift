@@ -15,43 +15,45 @@ struct RoutineEditor: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Make it yours") {
-                    TextField("Routine name", text: $draft.name)
-                    TextField("A short description", text: $draft.subtitle, axis: .vertical)
-                    NavigationLink { RoutineIconPicker(routine: $draft) } label: {
-                        HStack { Text("Routine icon"); Spacer(); RoutineIconView(routine: draft, size: 28); Text("Emoji or symbol").font(.caption).foregroundStyle(Petal.muted) }
+                Group {
+                    Section("Make it yours") {
+                        TextField("Routine name", text: $draft.name)
+                        TextField("A short description", text: $draft.subtitle, axis: .vertical)
+                        NavigationLink { RoutineIconPicker(routine: $draft) } label: {
+                            HStack { Text("Routine icon"); Spacer(); RoutineIconView(routine: draft, size: 28); Text("Emoji or symbol").font(.caption).foregroundStyle(Petal.muted) }
+                        }
+                        Toggle("Favourite", isOn: $draft.isFavorite)
                     }
-                    Toggle("Favourite", isOn: $draft.isFavorite)
-                }
-                Section {
-                    Stepper("Get ready: \(draft.prepareSeconds) sec", value: $draft.prepareSeconds, in: 0...60)
-                    Stepper("Rest between holds: \(draft.restSeconds) sec", value: $draft.restSeconds, in: 0...120)
-                    Stepper("Rounds: \(draft.rounds)", value: $draft.rounds, in: 1...10)
-                    LabeledContent("Full routine", value: durationText(draft.totalSeconds)).foregroundStyle(Petal.rose)
-                } header: { Text("Timing") } footer: { Text("Rest also runs between left and right sides and between rounds. Set rest to zero for an uninterrupted flow.") }
-                SideOrderSection(routine: $draft)
-                Section {
-                    ForEach(draft.steps) { step in
-                        Button { editingStep = step } label: {
-                            HStack {
-                                PoseArt(pose: step.pose, photo: step.photoData).frame(width: 50, height: 53)
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(step.name).foregroundStyle(Petal.ink)
-                                    Text("\(step.seconds)s\(step.bothSides ? " per side" : "")").font(.caption).foregroundStyle(Petal.muted)
+                    Section {
+                        Stepper("Get ready: \(draft.prepareSeconds) sec", value: $draft.prepareSeconds, in: 0...60)
+                        Stepper("Rest between holds: \(draft.restSeconds) sec", value: $draft.restSeconds, in: 0...120)
+                        Stepper("Rounds: \(draft.rounds)", value: $draft.rounds, in: 1...10)
+                        LabeledContent("Full routine", value: durationText(draft.totalSeconds)).foregroundStyle(Petal.rose)
+                    } header: { Text("Timing") } footer: { Text("Rest also runs between left and right sides and between rounds. Set rest to zero for an uninterrupted flow.") }
+                    SideOrderSection(routine: $draft)
+                    Section {
+                        ForEach(draft.steps) { step in
+                            Button { editingStep = step } label: {
+                                HStack {
+                                    PoseArt(pose: step.pose, photo: step.photoData).frame(width: 50, height: 53)
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text(step.name).foregroundStyle(Petal.ink)
+                                        Text("\(step.seconds)s\(step.bothSides ? " per side" : "")").font(.caption).foregroundStyle(Petal.muted)
+                                    }
+                                    Spacer()
+                                    Image(systemName: "pencil").font(.caption).foregroundStyle(Petal.rose)
                                 }
-                                Spacer()
-                                Image(systemName: "pencil").font(.caption).foregroundStyle(Petal.rose)
                             }
                         }
-                    }
-                    .onDelete { draft.steps.remove(atOffsets: $0) }
-                    .onMove { draft.steps.move(fromOffsets: $0, toOffset: $1) }
-                    Button { editingStep = StretchStep(name: "") } label: { Label("Type a custom stretch", systemImage: "plus") }
-                    Button { catalogPicker = true } label: { Label("My moves & illustrations", systemImage: "books.vertical") }
-                } header: { Text("Stretches · \(draft.steps.count)") } footer: { Text("Tap a stretch to change its timer or picture. Use Edit above to move stretches; swipe left to delete.") }
+                        .onDelete { draft.steps.remove(atOffsets: $0) }
+                        .onMove { draft.steps.move(fromOffsets: $0, toOffset: $1) }
+                        Button { editingStep = StretchStep(name: "") } label: { Label("Type a custom stretch", systemImage: "plus") }
+                        Button { catalogPicker = true } label: { Label("My moves & illustrations", systemImage: "books.vertical") }
+                    } header: { Text("Stretches · \(draft.steps.count)") } footer: { Text("Tap a stretch to change its timer or picture. Use Edit above to move stretches; swipe left to delete.") }
+                }.petalRows()
             }
             .scrollContentBackground(.hidden).background(Petal.background)
-            .navigationTitle("Edit routine").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle("").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .topBarTrailing) { EditButton() }
@@ -103,58 +105,60 @@ struct StretchEditor: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    TextField("Stretch name", text: $step.name).focused($typing)
-                    Picker("Body area", selection: $step.area) { ForEach(BodyArea.allCases) { Text($0.rawValue).tag($0) } }
-                    HStack { Text("Seconds per hold"); Spacer(); TextField("30", value: $step.seconds, format: .number).keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 90).focused($typing) }
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack { ForEach([15, 20, 30, 45, 60, 90], id: \.self) { seconds in
-                            Button("\(seconds)s") { step.seconds = seconds; typing = false }
-                                .buttonStyle(.bordered).tint(step.seconds == seconds ? Petal.rose : Petal.muted)
-                        } }
+                Group {
+                    Section {
+                        TextField("Stretch name", text: $step.name).focused($typing)
+                        Picker("Body area", selection: $step.area) { ForEach(BodyArea.allCases) { Text($0.rawValue).tag($0) } }
+                        HStack { Text("Seconds per hold"); Spacer(); TextField("30", value: $step.seconds, format: .number).keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 90).focused($typing) }
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack { ForEach([15, 20, 30, 45, 60, 90], id: \.self) { seconds in
+                                Button("\(seconds)s") { step.seconds = seconds; typing = false }
+                                    .buttonStyle(.bordered).tint(step.seconds == seconds ? Petal.rose : Petal.muted)
+                            } }
+                        }
+                        Toggle("Repeat on both sides", isOn: $step.bothSides)
+                        if step.bothSides { Text("\(step.seconds)s on each side. Set the side order in your routine.").font(.caption).foregroundStyle(Petal.muted) }
+                        if !inLibrary { Toggle("Save a copy to My moves", isOn: $saveCopy) }
+                    } header: { Text("Stretch & timer") } footer: {
+                        Text(inLibrary ? "Choose 5–900 seconds. Editing a saved move leaves existing routines unchanged." : "Choose 5–900 seconds. Tap Done to save a reusable copy with its timer, notes and pictures if selected.")
                     }
-                    Toggle("Repeat on both sides", isOn: $step.bothSides)
-                    if step.bothSides { Text("\(step.seconds)s on each side. Set the side order in your routine.").font(.caption).foregroundStyle(Petal.muted) }
-                    if !inLibrary { Toggle("Save a copy to My moves", isOn: $saveCopy) }
-                } header: { Text("Stretch & timer") } footer: {
-                    Text(inLibrary ? "Choose 5–900 seconds. Editing a saved move leaves existing routines unchanged." : "Choose 5–900 seconds. Tap Done to save a reusable copy with its timer, notes and pictures if selected.")
-                }
-                Section {
-                    StepVisualView(step: step).frame(height: 190).listRowBackground(Color.clear)
-                    if step.photoData == nil, let suggestion = Catalog.suggestion(for: step.name), suggestion.pose != step.pose {
-                        Button { step.pose = suggestion.pose } label: { Label("Use \(suggestion.pose.title) illustration", systemImage: "sparkles") }
-                    }
-                    Picker("Illustration", selection: $step.pose) { ForEach(Pose.allCases) { Text($0.title).tag($0) } }
-                    PhotosPicker(selection: $selectedPhoto, matching: .images, photoLibrary: .shared()) { Label(loadingPhoto ? "Loading photo…" : "Choose your own photo", systemImage: "photo") }.disabled(loadingPhoto)
-                    if step.photoData != nil { Button("Remove photo", role: .destructive) { step.photoData = nil; selectedPhoto = nil } }
-                } header: { Text("A visual reminder") } footer: { Text("Photos take priority over illustrations. Drawings are simplified pose reminders, not exact demonstrations of technique. A custom name is never used to invent a new pose.") }
-                Section {
-                    ForEach(step.cues) { cue in
-                        HStack {
-                            Button { previewCue = cue } label: {
-                                Label { VStack(alignment: .leading, spacing: 4) { Text(cue.label); Text(cue.url?.host ?? "Web link").font(.caption).foregroundStyle(Petal.muted) } } icon: { Image(systemName: cue.kind.symbol) }
-                            }.buttonStyle(.plain)
-                            Spacer()
-                            if downloadingID == cue.id { ProgressView() }
-                            Menu {
-                                Button("Edit link", systemImage: "pencil") { editingCue = cue }
-                                Button("Preview", systemImage: "eye") { previewCue = cue }
-                                if cue.kind == .image { Button("Save image for offline use", systemImage: "arrow.down.circle") { downloadImage(cue) }.disabled(downloadingID != nil) }
-                                Button("Remove link", systemImage: "trash", role: .destructive) { step.visualCues = step.cues.filter { $0.id != cue.id } }
-                            } label: { Image(systemName: "ellipsis.circle").padding(6) }
+                    Section {
+                        StepVisualView(step: step).frame(height: 190).listRowBackground(Color.clear)
+                        if step.photoData == nil, let suggestion = Catalog.suggestion(for: step.name), suggestion.pose != step.pose {
+                            Button { step.pose = suggestion.pose } label: { Label("Use \(suggestion.pose.title) illustration", systemImage: "sparkles") }
+                        }
+                        Picker("Illustration", selection: $step.pose) { ForEach(Pose.allCases) { Text($0.title).tag($0) } }
+                        PhotosPicker(selection: $selectedPhoto, matching: .images, photoLibrary: .shared()) { Label(loadingPhoto ? "Loading photo…" : "Choose your own photo", systemImage: "photo") }.disabled(loadingPhoto)
+                        if step.photoData != nil { Button("Remove photo", role: .destructive) { step.photoData = nil; selectedPhoto = nil } }
+                    } header: { Text("A visual reminder") } footer: { Text("Photos take priority over illustrations. Drawings are simplified pose reminders, not exact demonstrations of technique. A custom name is never used to invent a new pose.") }
+                    Section {
+                        ForEach(step.cues) { cue in
+                            HStack {
+                                Button { previewCue = cue } label: {
+                                    Label { VStack(alignment: .leading, spacing: 4) { Text(cue.label); Text(cue.url?.host ?? "Web link").font(.caption).foregroundStyle(Petal.muted) } } icon: { Image(systemName: cue.kind.symbol) }
+                                }.buttonStyle(.plain)
+                                Spacer()
+                                if downloadingID == cue.id { ProgressView() }
+                                Menu {
+                                    Button("Edit link", systemImage: "pencil") { editingCue = cue }
+                                    Button("Preview", systemImage: "eye") { previewCue = cue }
+                                    if cue.kind == .image { Button("Save image for offline use", systemImage: "arrow.down.circle") { downloadImage(cue) }.disabled(downloadingID != nil) }
+                                    Button("Remove link", systemImage: "trash", role: .destructive) { step.visualCues = step.cues.filter { $0.id != cue.id } }
+                                } label: { Image(systemName: "ellipsis.circle").padding(6) }
+                            }
+                        }
+                        Button { editingCue = VisualCue() } label: { Label("Add image, video or web link", systemImage: "link.badge.plus") }.disabled(step.cues.count >= 10)
+                    } header: { Text("Online visual cues · \(step.cues.count)/10") } footer: { Text("The first image link appears as the main visual when there is no saved photo. Use a link’s menu to save that image as your offline photo. Videos open when tapped and pause an active session.") }
+                    Section("Your cues") {
+                        TextField("How to do it, equipment, or a reminder…", text: $step.instructions, axis: .vertical).lineLimit(4...9).focused($typing)
+                        if let entry = Catalog.entries.first(where: { $0.pose == step.pose }), step.instructions.isEmpty {
+                            Button("Use the library’s instructions") { step.instructions = entry.instructions }
                         }
                     }
-                    Button { editingCue = VisualCue() } label: { Label("Add image, video or web link", systemImage: "link.badge.plus") }.disabled(step.cues.count >= 10)
-                } header: { Text("Online visual cues · \(step.cues.count)/10") } footer: { Text("The first image link appears as the main visual when there is no saved photo. Use a link’s menu to save that image as your offline photo. Videos open when tapped and pause an active session.") }
-                Section("Your cues") {
-                    TextField("How to do it, equipment, or a reminder…", text: $step.instructions, axis: .vertical).lineLimit(4...9).focused($typing)
-                    if let entry = Catalog.entries.first(where: { $0.pose == step.pose }), step.instructions.isEmpty {
-                        Button("Use the library’s instructions") { step.instructions = entry.instructions }
-                    }
-                }
+                }.petalRows()
             }
             .scrollContentBackground(.hidden).background(Petal.background)
-            .navigationTitle(inLibrary ? "My move" : "Stretch details").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(inLibrary ? "My move" : "Stretch").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { save() }.disabled(loadingPhoto || downloadingID != nil) }

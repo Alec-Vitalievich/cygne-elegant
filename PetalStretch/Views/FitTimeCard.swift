@@ -43,7 +43,7 @@ struct FitTimeCard: View {
             }
             .font(.subheadline.weight(.semibold)).padding(.horizontal, 15).frame(minHeight: 44)
             .foregroundStyle(selected ? Color.white : Petal.rose)
-            .background(selected ? Petal.rose : Petal.blush, in: Capsule())
+            .background(selected ? Petal.roseFill : Petal.blush, in: Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])

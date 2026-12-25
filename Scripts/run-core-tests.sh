@@ -8,6 +8,7 @@ if ! command -v xcrun >/dev/null 2>&1; then
   exit 1
 fi
 xcrun swiftc -swift-version 5 -target "$(uname -m)-apple-macosx13.0" \
+  "$project_dir/PetalStretch/Core/AppLook.swift" \
   "$project_dir/PetalStretch/Core/VisualCue.swift" \
   "$project_dir/PetalStretch/Core/Models.swift" \
   "$project_dir/PetalStretch/Core/Catalog.swift" \

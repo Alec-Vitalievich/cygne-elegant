@@ -1,3 +1,7 @@
+# Cygne Élégant 2.5.0
+
+Make it yours. Under **Settings → Colours and fonts**, choose a colour or pick your own, change the lettering of the text and headings, and make the text smaller or larger. **Light or dark** adds a dark mode, which can follow your iPhone. The app looks the same as before until you change something, and your look stays on your iPhone.
+
 # Cygne Élégant 2.4.1
 
 Fixes and polish. Sessions start straight away, without waiting for an answer about notifications, and no longer get stuck if they end just as they pause.

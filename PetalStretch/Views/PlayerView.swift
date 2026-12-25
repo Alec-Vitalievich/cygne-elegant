@@ -41,14 +41,14 @@ struct PlayerView: View {
                             Circle().trim(from: 0, to: max(0, min(1, (phase.end - clock.elapsed) / Double(phase.seconds))))
                                 .stroke(Petal.rose, style: StrokeStyle(lineWidth: 7, lineCap: .round)).rotationEffect(.degrees(-90))
                             VStack(spacing: 2) {
-                                Text(clockText(session.remaining)).font(.system(size: 57, weight: .light, design: .rounded)).monospacedDigit().foregroundStyle(Petal.ink)
+                                Text(clockText(session.remaining)).font(.system(size: 57, weight: .light, design: .chosen(or: .rounded))).monospacedDigit().foregroundStyle(Petal.ink)
                                 Text(clock.isRunning ? "breathe gently" : "paused").font(.caption).foregroundStyle(Petal.muted)
                             }
                         }.frame(width: 194, height: 194).accessibilityElement(children: .ignore).accessibilityLabel("\(session.remaining) seconds remaining, \(clock.isRunning ? "running" : "paused")")
                         HStack(spacing: 26) {
-                            Button { session.previous() } label: { Image(systemName: "backward.end.fill").font(.title3).frame(width: 52, height: 52).background(.white, in: Circle()) }.accessibilityLabel("Previous interval")
-                            Button { session.toggle() } label: { Image(systemName: clock.isRunning ? "pause.fill" : "play.fill").font(.title).frame(width: 80, height: 80).foregroundStyle(.white).background(Petal.rose, in: Circle()) }.accessibilityLabel(clock.isRunning ? "Pause" : "Resume")
-                            Button { session.skip() } label: { Image(systemName: "forward.end.fill").font(.title3).frame(width: 52, height: 52).background(.white, in: Circle()) }.accessibilityLabel("Skip interval")
+                            Button { session.previous() } label: { Image(systemName: "backward.end.fill").font(.title3).frame(width: 52, height: 52).background(Petal.surface, in: Circle()) }.accessibilityLabel("Previous interval")
+                            Button { session.toggle() } label: { Image(systemName: clock.isRunning ? "pause.fill" : "play.fill").font(.title).frame(width: 80, height: 80).foregroundStyle(.white).background(Petal.roseFill, in: Circle()) }.accessibilityLabel(clock.isRunning ? "Pause" : "Resume")
+                            Button { session.skip() } label: { Image(systemName: "forward.end.fill").font(.title3).frame(width: 52, height: 52).background(Petal.surface, in: Circle()) }.accessibilityLabel("Skip interval")
                         }.foregroundStyle(Petal.rose)
                         Button("Restart this interval") { session.restartPhase() }.font(.caption).padding(.vertical, 3)
                         VStack(spacing: 9) {
@@ -80,15 +80,16 @@ struct PlayerView: View {
             }
         }
         .tint(Petal.rose).interactiveDismissDisabled()
+        // The button would show through the question about ending the session.
         .safeAreaInset(edge: .bottom) {
-            if let clock = session.clock, !clock.isRunning, !session.preparing, session.result == nil {
+            if let clock = session.clock, !clock.isRunning, !session.preparing, session.result == nil, !confirmStop {
                 Button { session.resume() } label: { Label("Resume stretching", systemImage: "play.fill") }
                     .buttonStyle(PetalButtonStyle()).padding(.horizontal, 24).padding(.vertical, 10).background(Petal.background)
             }
         }
         .sheet(item: $visualCue) { cue in VisualCuePreview(cue: cue) }
         .confirmationDialog("End this session?", isPresented: $confirmStop, titleVisibility: .visible) {
-            Button("End & save time practised", role: .destructive) { session.finish(completed: false) }
+            Button("End & save time practised") { session.finish(completed: false) }
             Button("Keep stretching", role: .cancel) {}
         } message: { Text("Only time you actually spent on stretches will count.") }
     }
@@ -118,7 +119,7 @@ struct SessionSummary: View {
                         HStack { feelingButtons }
                         VStack(alignment: .leading) { feelingButtons }
                     }
-                    TextField("A little note to future you…", text: $record.note, axis: .vertical).lineLimit(3...6).padding(15).background(.white, in: RoundedRectangle(cornerRadius: 16))
+                    TextField("A little note to future you…", text: $record.note, axis: .vertical).lineLimit(3...6).padding(15).background(Petal.surface, in: RoundedRectangle(cornerRadius: 16))
                 }.foregroundStyle(Petal.ink)
                 Text(record.practicedSeconds > 0 ? "Your practice time is saved. Pauses, rests and skipped time are excluded." : "No stretch time recorded in this session.").font(.footnote).foregroundStyle(Petal.muted).multilineTextAlignment(.center)
                 Button("Save & finish") { store.updateRecord(record); onDone() }.buttonStyle(PetalButtonStyle())
@@ -127,7 +128,7 @@ struct SessionSummary: View {
     }
     @ViewBuilder private var feelingButtons: some View {
         ForEach(["Relaxed", "Energised", "Same", "Uncomfortable"], id: \.self) { feeling in
-            Button(feeling) { record.feeling = feeling }.font(.caption.weight(.medium)).padding(.horizontal, 10).padding(.vertical, 12).background(record.feeling == feeling ? Petal.blush : .white, in: Capsule()).foregroundStyle(Petal.rose)
+            Button(feeling) { record.feeling = feeling }.font(.caption.weight(.medium)).padding(.horizontal, 10).padding(.vertical, 12).background(record.feeling == feeling ? Petal.blush : Petal.surface, in: Capsule()).foregroundStyle(Petal.rose)
                 .accessibilityAddTraits(record.feeling == feeling ? .isSelected : [])
         }
     }

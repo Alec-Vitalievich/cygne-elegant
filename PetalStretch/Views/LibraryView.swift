@@ -58,7 +58,7 @@ struct LibraryView: View {
             .sheet(item: $template) { routine in RoutineEditor(routine: routine) }
     }
     private func filterButton(_ text: String, value: BodyArea?) -> some View {
-        Button { area = value } label: { Text(text).font(.caption.weight(.semibold)).padding(.horizontal, 15).padding(.vertical, 10).background(area == value ? Petal.rose : .white, in: Capsule()).foregroundStyle(area == value ? .white : Petal.muted) }.buttonStyle(.plain).accessibilityAddTraits(area == value ? .isSelected : [])
+        Button { area = value } label: { Text(text).font(.caption.weight(.semibold)).padding(.horizontal, 15).padding(.vertical, 10).background(area == value ? Petal.roseFill : Petal.surface, in: Capsule()).foregroundStyle(area == value ? .white : Petal.muted) }.buttonStyle(.plain).accessibilityAddTraits(area == value ? .isSelected : [])
     }
 }
 

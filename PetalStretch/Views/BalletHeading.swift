@@ -2,15 +2,14 @@ import SwiftUI
 import CoreText
 import UIKit
 
-/// Ballet's first and last swashes extend beyond the typographic advance.
-/// Reserve the full ink rectangle on every line, including accents and descenders.
+/// A heading in Ballet, or in the same lettering as the text.
 @MainActor
-struct BalletHeading: UIViewRepresentable {
+struct BalletHeading: View {
     let title: String
     let pointSize: CGFloat
     let centered: Bool
     let singleLine: Bool
-    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.colorScheme) private var scheme
 
     init(_ title: String, _ size: CGFloat, centered: Bool = false, singleLine: Bool = false) {
         self.title = title
@@ -18,6 +17,27 @@ struct BalletHeading: UIViewRepresentable {
         self.centered = centered
         self.singleLine = singleLine
     }
+
+    var body: some View {
+        let look = LookStore.shared.look
+        let ink = UIColor(Petal.ink).resolvedColor(with: UITraitCollection(userInterfaceStyle: scheme == .dark ? .dark : .light))
+        BalletInk(title: title, pointSize: pointSize, centered: centered, singleLine: singleLine,
+                  lettering: look.headings == .original ? nil : look.text, colour: ink)
+    }
+}
+
+/// Ballet's first and last swashes extend beyond the typographic advance.
+/// Reserve the full ink rectangle on every line, including accents and descenders.
+@MainActor
+private struct BalletInk: UIViewRepresentable {
+    let title: String
+    let pointSize: CGFloat
+    let centered: Bool
+    let singleLine: Bool
+    /// Nothing for Ballet.
+    let lettering: AppLook.Lettering?
+    let colour: UIColor
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     func makeUIView(context: Context) -> BalletInkView {
         let view = BalletInkView()
@@ -30,8 +50,8 @@ struct BalletHeading: UIViewRepresentable {
     }
 
     func updateUIView(_ view: BalletInkView, context: Context) {
-        let scale: CGFloat = typeSize.isAccessibilitySize ? 1.25 : min(1.2, UIFontMetrics(forTextStyle: .title2).scaledValue(for: 1))
-        view.configure(title, size: pointSize * scale, centered: centered, singleLine: singleLine)
+        let scale: CGFloat = typeSize.isAccessibilitySize ? 1.25 : min(1.2, UIFontMetrics(forTextStyle: .title2).scaledValue(for: 1, compatibleWith: UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(typeSize))))
+        view.configure(title, size: pointSize * scale, centered: centered, singleLine: singleLine, lettering: lettering, colour: colour)
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: BalletInkView, context: Context) -> CGSize? {
@@ -49,25 +69,36 @@ final class BalletInkView: UIView {
     private var size: CGFloat = 40
     private var centered = false
     private var singleLine = false
+    private var lettering: AppLook.Lettering?
+    private var colour = UIColor.black
     private let inset: CGFloat = 3
     private let gap: CGFloat = 5
     private var layouts: [CGFloat: [Ink]] = [:]
 
-    func configure(_ title: String, size: CGFloat, centered: Bool, singleLine: Bool) {
-        guard self.title != title || self.size != size || self.centered != centered || self.singleLine != singleLine else { return }
+    func configure(_ title: String, size: CGFloat, centered: Bool, singleLine: Bool, lettering: AppLook.Lettering?, colour: UIColor) {
+        guard self.title != title || self.size != size || self.centered != centered || self.singleLine != singleLine || self.lettering != lettering || self.colour != colour else { return }
         self.title = title
         self.size = size
         self.centered = centered
         self.singleLine = singleLine
+        self.lettering = lettering
+        self.colour = colour
         accessibilityLabel = title
         layouts.removeAll()
         invalidateIntrinsicContentSize()
         setNeedsDisplay()
     }
 
+    /// Ballet is small for its size, so the other fonts step down to match.
+    private static func matching(_ lettering: AppLook.Lettering, _ pt: CGFloat) -> UIFont {
+        let system = UIFont.systemFont(ofSize: pt * 0.66, weight: .semibold)
+        let design: UIFontDescriptor.SystemDesign = lettering == .rounded ? .rounded : lettering == .book ? .serif : .default
+        return system.fontDescriptor.withDesign(design).map { UIFont(descriptor: $0, size: 0) } ?? system
+    }
+
     private func ink(_ string: String, _ pt: CGFloat) -> Ink {
-        let font = UIFont(name: "Ballet48pt-Regular", size: pt) ?? UIFont.systemFont(ofSize: pt)
-        let text = NSAttributedString(string: string, attributes: [.font: font, .foregroundColor: UIColor(Petal.ink)])
+        let font = lettering.map { Self.matching($0, pt) } ?? UIFont(name: "Ballet48pt-Regular", size: pt) ?? UIFont.systemFont(ofSize: pt)
+        let text = NSAttributedString(string: string, attributes: [.font: font, .foregroundColor: colour])
         let line = CTLineCreateWithAttributedString(text as CFAttributedString)
         let outline = CTLineGetBoundsWithOptions(line, [.useGlyphPathBounds])
         let rect = outline.isEmpty || outline.isNull ? CTLineGetBoundsWithOptions(line, []) : outline

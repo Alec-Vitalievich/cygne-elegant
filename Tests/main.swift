@@ -476,6 +476,39 @@ let olderSave = """
 let opened = try JSONDecoder().decode(AppData.self, from: Data(olderSave.utf8)).checked()
 expect(opened.history.first?.note == "Lovely" && opened.history.first?.fittedSeconds == nil && opened.history.first?.counts == true, "A 2.3 save still opens")
 
+/// Every colour keeps its brightness, so the contrast that was checked for the rose look stays the same.
+func checkLook() throws {
+    let shades = [(0x4A2E3B, 0xFFF7F9), (0x7D5C66, 0xFFF7F9), (0xA83B63, 0xF6DBE4), (0xFFFFFF, 0xA83B63), (0xFBEAF0, 0x1A1216), (0xCDB0BB, 0x2B1D24), (0xF598B8, 0x4D2C3A), (0xFBEAF0, 0x7A3F56)]
+    var looks = AppLook.Theme.allCases.map { theme in
+        var look = AppLook()
+        look.theme = theme
+        return look
+    }
+    for custom in [0xFFFF00, 0x00FF00, 0x0000FF, 0xFF0000, 0x000000, 0xFFFFFF, 0x808080] {
+        var look = AppLook()
+        look.theme = .custom
+        look.custom = custom
+        looks.append(look)
+    }
+    for look in looks {
+        for (words, page) in shades {
+            let before = Shade(words).contrast(Shade(page)), after = Shade(look.tint(words)).contrast(Shade(look.tint(page)))
+            precondition(abs(after - before) / before < 0.05, "\(look.theme) \(String(words, radix: 16)) on \(String(page, radix: 16)): \(before) became \(after)")
+        }
+        let copy = try JSONDecoder().decode(AppLook.self, from: JSONEncoder().encode(look))
+        precondition(copy == look)
+    }
+    precondition(AppLook().tint(0xC52E61) == 0xC52E61 && looks[1].tint(0xC52E61) != 0xC52E61)
+    precondition(looks[1].tint(0xFFFFFF) == 0xFFFFFF && looks[1].tint(0) == 0)
+    // Green stays green, unless green is the chosen colour.
+    let sage = looks[AppLook.Theme.allCases.firstIndex(of: .sage)!]
+    precondition(looks[1].tint(0x418573) == 0x418573 && sage.tint(0x418573) != 0x418573)
+    let unknown = try JSONDecoder().decode(AppLook.self, from: Data(#"{"theme":"Neon","text":"Book","custom":-4}"#.utf8))
+    precondition(unknown.theme == .original && unknown.text == .book && unknown.custom == nil && unknown.size == .standard)
+}
+try checkLook()
+expect(Shade(0xF598B8).contrast(Shade(0x4D2C3A)) >= 4.5 && Shade(0xCDB0BB).contrast(Shade(0x2B1D24)) >= 4.5 && Shade(0xFFFFFF).contrast(Shade(0xA83B63)) >= 4.5 && Shade(0xFBEAF0).contrast(Shade(0x7A3F56)) >= 4.5, "Words are readable in dark mode")
+
 if let fixture = CommandLine.arguments.dropFirst().first {
     let importedFixture = try RoutineArchive.readTransfer(Data(contentsOf: URL(fileURLWithPath: fixture)))
     expect(importedFixture.routines.first?.totalSeconds == 22, "Read original Petal Stretch sample export")
