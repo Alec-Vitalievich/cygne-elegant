@@ -24,7 +24,14 @@ final class AppStore: ObservableObject {
             errorMessage = "Your saved file could not be opened and has been kept intact. Changes in this launch cannot be saved. If you have a full backup, restore it in Settings. \(error.localizedDescription)"
         }
         recoverSession()
+        AutoBackup.shared.use(.init(title: "Cygne Elegant backup") { [weak self] in
+            guard let self, self.writesAllowed else { throw CocoaError(.fileReadCorruptFile) }
+            let backup = FullBackup(data: self.data)
+            return { try backup.file(sorted: true) }
+        })
     }
+    /// There is something to lose, and it could be read.
+    var worthBackingUp: Bool { writesAllowed && !data.history.isEmpty }
 
     // A session in progress is kept here, so practice time survives a crash or force quit.
     private static let unfinishedKey = "unfinishedSession"
@@ -141,9 +148,17 @@ struct BackupDocument: FileDocument {
         backup = try JSONDecoder().decode(FullBackup.self, from: configuration.file.regularFileContents ?? Data())
     }
     func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
-        let bytes = try JSONEncoder().encode(backup)
+        FileWrapper(regularFileWithContents: try backup.file())
+    }
+}
+
+extension FullBackup {
+    func file(sorted: Bool = false) throws -> Data {
+        let encoder = JSONEncoder()
+        if sorted { encoder.outputFormatting = .sortedKeys }
+        let bytes = try encoder.encode(self)
         guard bytes.count <= FileLimit.backup else { throw TransferError.issue("This backup is over 250 MB. Remove some stretch photos and try again.") }
-        return FileWrapper(regularFileWithContents: bytes)
+        return bytes
     }
 }
 

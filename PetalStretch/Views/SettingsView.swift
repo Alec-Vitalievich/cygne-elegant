@@ -55,6 +55,10 @@ struct SettingsView: View {
                     Text("A backup holds your routines, moves, photos, journal and settings. Use it to move to a new iPhone. Restoring replaces what’s in the app now.").font(.caption).foregroundStyle(Petal.muted)
                 } header: { Text("Backup") }
                 Section {
+                    AutoBackupRows()
+                    Text("Pick a folder once, such as one in iCloud Drive. A copy is saved there when you leave the app, and the last 7 days are kept. Anyone who can open that folder can read them.").font(.caption).foregroundStyle(Petal.muted)
+                } header: { Text("Automatic backups") }
+                Section {
                     Button { exportFile = .routines(RoutineDocument(routines: store.data.routines, savedMoves: store.data.moves)); exporting = true } label: { Label("Export routines & moves", systemImage: "square.and.arrow.up") }.disabled(store.data.routines.isEmpty && store.data.moves.isEmpty)
                     Button {
                         do { exportFile = .routines(try RoutineDocument(petalRoutines: store.data.routines)); exporting = true }
