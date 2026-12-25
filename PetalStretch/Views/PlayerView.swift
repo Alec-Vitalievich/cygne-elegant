@@ -80,8 +80,9 @@ struct PlayerView: View {
             }
         }
         .tint(Petal.rose).interactiveDismissDisabled()
+        // The button would show through the question about ending the session.
         .safeAreaInset(edge: .bottom) {
-            if let clock = session.clock, !clock.isRunning, !session.preparing, session.result == nil {
+            if let clock = session.clock, !clock.isRunning, !session.preparing, session.result == nil, !confirmStop {
                 Button { session.resume() } label: { Label("Resume stretching", systemImage: "play.fill") }
                     .buttonStyle(PetalButtonStyle()).padding(.horizontal, 24).padding(.vertical, 10).background(Petal.background)
             }

@@ -53,7 +53,7 @@ struct RoutineEditor: View {
                 }.petalRows()
             }
             .scrollContentBackground(.hidden).background(Petal.background)
-            .navigationTitle("Routine").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle("").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .topBarTrailing) { EditButton() }
