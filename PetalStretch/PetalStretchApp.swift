@@ -26,25 +26,26 @@ struct PetalStretchApp: App {
 struct RootView: View {
     @EnvironmentObject private var store: AppStore
     @EnvironmentObject private var session: SessionController
+    /// Sits above the tabs, so it goes in each tab. Around all of them, it would cover their buttons.
+    @ViewBuilder private var sessionBar: some View {
+        if session.active && !session.isPresented {
+            Button { session.isPresented = true } label: {
+                HStack { Image(systemName: "play.circle.fill"); Text(session.phase?.title ?? "Preparing your session"); Spacer(); Text(clockText(session.remaining)).monospacedDigit() }
+                    .font(.subheadline.weight(.semibold)).padding().foregroundStyle(.white).background(Petal.roseFill)
+            }
+        } else if session.result != nil && !session.isPresented {
+            Button { session.isPresented = true } label: {
+                HStack { Image(systemName: "checkmark.circle.fill"); Text("Session finished"); Spacer(); Text("See summary") }
+                    .font(.subheadline.weight(.semibold)).padding().foregroundStyle(.white).background(Petal.roseFill)
+            }
+        }
+    }
     var body: some View {
         TabView {
-            NavigationStack { HomeView() }.tabItem { Label("Routines", systemImage: "square.grid.2x2") }
-            NavigationStack { LibraryView() }.tabItem { Label("Discover", systemImage: "sparkles") }
-            NavigationStack { ProgressViewScreen() }.tabItem { Label("Progress", systemImage: "chart.bar.xaxis") }
-            NavigationStack { SettingsView() }.tabItem { Label("Settings", systemImage: "slider.horizontal.3") }
-        }
-        .safeAreaInset(edge: .bottom) {
-            if session.active && !session.isPresented {
-                Button { session.isPresented = true } label: {
-                    HStack { Image(systemName: "play.circle.fill"); Text(session.phase?.title ?? "Preparing your session"); Spacer(); Text(clockText(session.remaining)).monospacedDigit() }
-                        .font(.subheadline.weight(.semibold)).padding().foregroundStyle(.white).background(Petal.roseFill)
-                }
-            } else if session.result != nil && !session.isPresented {
-                Button { session.isPresented = true } label: {
-                    HStack { Image(systemName: "checkmark.circle.fill"); Text("Session finished"); Spacer(); Text("See summary") }
-                        .font(.subheadline.weight(.semibold)).padding().foregroundStyle(.white).background(Petal.roseFill)
-                }
-            }
+            NavigationStack { HomeView() }.safeAreaInset(edge: .bottom) { sessionBar }.tabItem { Label("Routines", systemImage: "square.grid.2x2") }
+            NavigationStack { LibraryView() }.safeAreaInset(edge: .bottom) { sessionBar }.tabItem { Label("Discover", systemImage: "sparkles") }
+            NavigationStack { ProgressViewScreen() }.safeAreaInset(edge: .bottom) { sessionBar }.tabItem { Label("Progress", systemImage: "chart.bar.xaxis") }
+            NavigationStack { SettingsView() }.safeAreaInset(edge: .bottom) { sessionBar }.tabItem { Label("Settings", systemImage: "slider.horizontal.3") }
         }
         // A new day changes the streak and this week’s count, even when nothing is edited.
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in store.objectWillChange.send() }

@@ -30,6 +30,7 @@ struct PlayerView: View {
                             Button { confirmStop = true } label: { Image(systemName: "xmark").frame(width: 44, height: 44) }.accessibilityLabel("End session")
                         }.foregroundStyle(Petal.rose)
                         HStack { Pill(text: phase.kind == .hold ? "STRETCH" : phase.kind == .prepare ? "GET READY" : "TRANSITION"); Pill(text: "Round \(phase.round) / \(clock.plan.routine.rounds)") }
+                            .lineLimit(1).minimumScaleFactor(0.5)
                         VStack(spacing: 8) {
                             BalletHeading(phase.title, 41, centered: true).fixedSize(horizontal: false, vertical: true)
                             if let side = phase.side, phase.kind == .hold { Text("\(side) side").font(.headline).foregroundStyle(Petal.rose) }

@@ -253,6 +253,13 @@ olderBackup.version = 3
 let upgraded = try olderBackup.checked()
 expect(upgraded.version == 5, "Upgrade data from an older version")
 expect((try? ImportedFile.read(Data("{}".utf8))) == nil, "Reject unrelated files")
+for wrong in ["{}", "{\"format\":\"Other.backup\",\"items\":[]}", "{\"format\":\"CygneElegant.backup\",\"version\":1}", "not json"] {
+    do { _ = try ImportedFile.read(Data(wrong.utf8)); expect(false, "Reject \(wrong)") }
+    catch { expect(error.localizedDescription.hasPrefix("This file isn’t a Cygne Élégant backup"), "Say clearly that a file isn’t a backup: \(wrong)") }
+}
+var longName = routine
+longName.name = String(repeating: "a", count: 100)
+expect(longName.duplicated().validationError == nil && longName.duplicated().name.hasSuffix(" · copy"), "Duplicate a routine with the longest name")
 // Fit my time: only rounds and holds change, and the time chosen is never passed when it can be kept.
 func untouched(_ routine: Routine, like original: Routine) -> Bool {
     var copy = routine

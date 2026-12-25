@@ -20,6 +20,7 @@ final class SessionController: ObservableObject {
     private var renderTask: Task<URL, Error>?
     private var lastPhaseID: Int?
     private var lastCountdown: Int?
+    private var keptSeconds: TimeInterval = 0
     private var isInBackground = false
     private var pausedByAudio = false
     private var store: AppStore?
@@ -57,7 +58,7 @@ final class SessionController: ObservableObject {
         if let error = routine.validationError { message = error; return }
         self.store = store; prefs = store.data.preferences
         guideVoice = prefs.voice ? EnglishVoice.selected(prefs.englishVoiceID, from: EnglishVoice.installed()) : nil
-        result = nil; message = nil; lastPhaseID = nil; lastCountdown = nil; sessionID = UUID(); pausedByAudio = false
+        result = nil; message = nil; lastPhaseID = nil; lastCountdown = nil; keptSeconds = 0; sessionID = UUID(); pausedByAudio = false
         fittedSeconds = fitted ? routine.totalSeconds : nil
         clock = SessionClock(plan: SessionPlan(routine: routine)); isPresented = true
         preparing = true
@@ -144,6 +145,8 @@ final class SessionController: ObservableObject {
         if clock?.finished == true { finish(completed: true); return }
         guard clock?.isRunning == true else { return }
         announcePhase(force: false)
+        // If the app stops suddenly, only the last few seconds are lost.
+        if let clock, clock.practicedSeconds - keptSeconds >= 5 { keepProgress() }
         if !prefs.ambient && !isInBackground && prefs.beeps && prefs.countdown && remaining <= 3 && remaining > 0 && lastCountdown != remaining {
             lastCountdown = remaining; playCue()
         }
@@ -181,6 +184,7 @@ final class SessionController: ObservableObject {
     }
     private func keepProgress() {
         guard let clock else { return }
+        keptSeconds = clock.practicedSeconds
         let record = record(clock, finished: false)
         if record.practicedSeconds > 0 { AppStore.keepUnfinished(record) }
     }

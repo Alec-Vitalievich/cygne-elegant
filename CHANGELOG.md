@@ -1,3 +1,13 @@
+# Cygne Élégant 2.5.1
+
+Fixes from deeper testing.
+
+- When you minimise a session, its pink bar sits above the tabs instead of covering them.
+- The daily reminder is set as soon as you turn it on or change its time, so it never looks on when it isn’t.
+- If the app stops suddenly, the time in your current stretch is kept.
+- Routines with very long names can be duplicated.
+- A file that isn’t a backup gives a clear message, and the largest text size no longer splits words in the player or on Routines.
+
 # Cygne Élégant 2.5.0
 
 Make it yours. Under **Settings → Colours and fonts**, choose a colour or pick your own, change the lettering of the text and headings, and make the text smaller or larger. **Light or dark** adds a dark mode, which can follow your iPhone. The app looks the same as before until you change something, and your look stays on your iPhone.

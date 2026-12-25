@@ -7,7 +7,7 @@ struct SettingsView: View {
     @EnvironmentObject private var store: AppStore
     @AppStorage(Appearance.setting) private var appearance = Appearance.light
     @State private var reminderDate = Date()
-    @State private var reminderBusy = false
+    @State private var reminderTask: Task<Void, Never>?
     @State private var exporting = false
     @State private var exportFile: SettingsExport?
     @State private var importing = false
@@ -47,9 +47,8 @@ struct SettingsView: View {
                 Section {
                     Toggle("Daily reminder", isOn: $store.data.preferences.reminderEnabled)
                     DatePicker("Time", selection: $reminderDate, displayedComponents: .hourAndMinute).disabled(!store.data.preferences.reminderEnabled)
-                    Button(reminderBusy ? "Applying…" : "Apply reminder") { applyReminder() }.disabled(reminderBusy)
                     Button("Open iPhone notification settings") { if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) } }
-                } header: { Text("Make a little space") } footer: { Text("Tap Apply reminder after changing its time or turning it on. Turning it off cancels the existing reminder immediately.") }
+                } header: { Text("Make a little space") } footer: { Text("Changes to the reminder take effect straight away.") }
                 Section {
                     Button { exportFile = .backup(BackupDocument(store.data)); exporting = true } label: { Label("Back up everything", systemImage: "externaldrive") }
                     Button { importing = true } label: { Label("Restore or import a file", systemImage: "square.and.arrow.down") }
@@ -80,7 +79,15 @@ struct SettingsView: View {
         }
         .onChange(of: store.data.preferences) { old, new in
             store.save()
-            if old.reminderEnabled && !new.reminderEnabled { Task { try? await NotificationService.shared.scheduleReminder(new) } }
+            if old.reminderEnabled != new.reminderEnabled { applyReminder() }
+        }
+        .onChange(of: reminderDate) {
+            let parts = Calendar.current.dateComponents([.hour, .minute], from: reminderDate)
+            guard let hour = parts.hour, let minute = parts.minute,
+                  hour != store.data.preferences.reminderHour || minute != store.data.preferences.reminderMinute else { return }
+            store.data.preferences.reminderHour = hour
+            store.data.preferences.reminderMinute = minute
+            applyReminder()
         }
         // One exporter for every file: iOS 26 ignores a second one on the same screen.
         .fileExporter(isPresented: $exporting, document: exportFile, contentType: .json, defaultFilename: exportFile?.filename) { result in
@@ -122,14 +129,12 @@ struct SettingsView: View {
             catch { store.data.preferences.reminderEnabled = false; notice = "Your backup has been restored without its reminder. \(error.localizedDescription)" }
         }
     }
+    /// Sets or cancels the reminder to match the settings. Changes wait their turn, so the last one wins.
     private func applyReminder() {
-        let parts = Calendar.current.dateComponents([.hour, .minute], from: reminderDate)
-        store.data.preferences.reminderHour = parts.hour ?? 19
-        store.data.preferences.reminderMinute = parts.minute ?? 0
-        store.save(); reminderBusy = true
-        Task {
-            defer { reminderBusy = false }
-            do { try await NotificationService.shared.scheduleReminder(store.data.preferences); notice = store.data.preferences.reminderEnabled ? "Your daily reminder is set." : "Your reminder is turned off." }
+        let earlier = reminderTask
+        reminderTask = Task {
+            await earlier?.value
+            do { try await NotificationService.shared.scheduleReminder(store.data.preferences) }
             catch { store.data.preferences.reminderEnabled = false; notice = error.localizedDescription }
         }
     }

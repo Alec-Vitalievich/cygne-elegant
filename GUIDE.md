@@ -1,4 +1,4 @@
-# Cygne Élégant · 2.5.0
+# Cygne Élégant · 2.5.1
 
 Open **START-HERE.html** for the illustrated update guide and side-order preview. The target and project are still called PetalStretch. The iPhone display name is **Cygne Élégant**. The project targets iOS 17 or later. No third-party dependencies are needed.
 

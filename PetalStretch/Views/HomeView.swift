@@ -35,6 +35,7 @@ struct HomeView: View {
                         Label("New", systemImage: "plus")
                             .font(.subheadline.weight(.semibold)).padding(.horizontal, 17).padding(.vertical, 12)
                             .background(Petal.roseFill, in: Capsule()).foregroundStyle(.white)
+                            .fixedSize().dynamicTypeSize(...DynamicTypeSize.accessibility1)
                     }
                 }
                 if routines.isEmpty {
