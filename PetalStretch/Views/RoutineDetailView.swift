@@ -14,6 +14,11 @@ struct RoutineDetailView: View {
     @State private var visualCue: VisualCue?
     private var routine: Routine? { store.data.routines.first { $0.id == routineID } }
 
+    @ViewBuilder private func timing(_ routine: Routine) -> some View {
+        Pill(text: durationText(routine.totalSeconds), symbol: "clock")
+        Pill(text: "\(routine.rounds) round\(routine.rounds == 1 ? "" : "s")")
+        Pill(text: "\(routine.restSeconds)s rest")
+    }
     var body: some View {
         Group {
             if let routine {
@@ -24,8 +29,11 @@ struct RoutineDetailView: View {
                             HStack(spacing: 12) { RoutineIconView(routine: routine, size: 32); BalletHeading(routine.name, 41).fixedSize(horizontal: false, vertical: true) }
                             Text(routine.subtitle).foregroundStyle(Petal.muted)
                         }
-                        HStack { Pill(text: durationText(routine.totalSeconds), symbol: "clock"); Pill(text: "\(routine.rounds) round\(routine.rounds == 1 ? "" : "s")"); Pill(text: "\(routine.restSeconds)s rest") }
-                            .lineLimit(1).minimumScaleFactor(0.5)
+                        // One below the other when large text doesn’t fit in a row.
+                        ViewThatFits(in: .horizontal) {
+                            HStack { timing(routine) }
+                            VStack(alignment: .leading) { timing(routine) }
+                        }
                         Button { session.start(routine, store: store) } label: { Label(session.active ? "Return to session" : "Begin stretching", systemImage: "play.fill") }.buttonStyle(PetalButtonStyle())
                         if !session.active { FitTimeCard(routine: routine) }
                         SectionTitle(title: "Your flow", subtitle: "\(routine.prepareSeconds)s to settle in · \(countText(routine.roundHolds.count, "hold")) per round")
