@@ -53,7 +53,7 @@ struct RoutineEditor: View {
                 }.petalRows()
             }
             .scrollContentBackground(.hidden).background(Petal.background)
-            .navigationTitle("Edit routine").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle("Routine").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .topBarTrailing) { EditButton() }
@@ -158,7 +158,7 @@ struct StretchEditor: View {
                 }.petalRows()
             }
             .scrollContentBackground(.hidden).background(Petal.background)
-            .navigationTitle(inLibrary ? "My move" : "Stretch details").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(inLibrary ? "My move" : "Stretch").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { save() }.disabled(loadingPhoto || downloadingID != nil) }

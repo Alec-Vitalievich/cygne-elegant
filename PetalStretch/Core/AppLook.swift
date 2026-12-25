@@ -61,7 +61,7 @@ struct AppLook: Codable, Equatable {
         var hue = chosen.hue, strength = min(1, chosen.saturation / 0.45)
         if (75...285).contains(old.hue) && old.saturation > 0.05 {
             // Greens mean something else, such as a break. They only move when they would match the chosen colour.
-            guard chosen.saturation > 0.1 && abs(chosen.hue - old.hue) < 45 else { return hex }
+            guard chosen.saturation > 0.1 && abs(chosen.hue - old.hue) < 32 else { return hex }
             hue = 345
             strength = 1
         }

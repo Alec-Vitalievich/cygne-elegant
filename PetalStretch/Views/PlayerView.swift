@@ -88,7 +88,7 @@ struct PlayerView: View {
         }
         .sheet(item: $visualCue) { cue in VisualCuePreview(cue: cue) }
         .confirmationDialog("End this session?", isPresented: $confirmStop, titleVisibility: .visible) {
-            Button("End & save time practised", role: .destructive) { session.finish(completed: false) }
+            Button("End & save time practised") { session.finish(completed: false) }
             Button("Keep stretching", role: .cancel) {}
         } message: { Text("Only time you actually spent on stretches will count.") }
     }
