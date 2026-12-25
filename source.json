@@ -14,6 +14,16 @@
       "localizedDescription": "Illustrated stretching routines, voice cues and a custom timer.",
       "versions": [
         {
+          "version": "2.5.1",
+          "buildVersion": "12",
+          "size": 6242881,
+          "sha256": "a3ec3fb9cded0e8c5adc96d30e94198e340110e27deeaf842ed08c46e3560d9c",
+          "minOSVersion": "17.0",
+          "downloadURL": "https://github.com/Alec-Vitalievich/cygne-elegant/releases/download/v2.5.1/CygneElegant.ipa",
+          "date": "2026-12-25T17:19:49Z",
+          "localizedDescription": "Keep the tabs in view during a session, set your daily reminder straight away, and keep your time if the app stops suddenly"
+        },
+        {
           "version": "2.5.0",
           "buildVersion": "11",
           "size": 6227642,
