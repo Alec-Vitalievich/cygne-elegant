@@ -58,18 +58,20 @@ struct SavedMovesView: View {
     }
     var body: some View {
         List {
-            Section {
-                Button { draft = StretchStep(name: "") } label: { Label("New move", systemImage: "plus") }
-                ForEach(matches) { move in
-                    Button { draft = move } label: { MoveRow(step: move, icon: "pencil") }
-                        .swipeActions {
-                            Button(role: .destructive) { removal = move } label: { Label("Delete", systemImage: "trash") }
-                        }
+            Group {
+                Section {
+                    Button { draft = StretchStep(name: "") } label: { Label("New move", systemImage: "plus") }
+                    ForEach(matches) { move in
+                        Button { draft = move } label: { MoveRow(step: move, icon: "pencil") }
+                            .swipeActions {
+                                Button(role: .destructive) { removal = move } label: { Label("Delete", systemImage: "trash") }
+                            }
+                    }
+                } footer: {
+                    Text("Add these moves from the routine editor. Each copy has its own timer and notes. Swipe left to remove a saved move.")
                 }
-            } footer: {
-                Text("Add these moves from the routine editor. Each copy has its own timer and notes. Swipe left to remove a saved move.")
-            }
-            if matches.isEmpty && !search.isEmpty { ContentUnavailableView.search(text: search) }
+                if matches.isEmpty && !search.isEmpty { ContentUnavailableView.search(text: search) }
+            }.petalRows()
         }
         .scrollContentBackground(.hidden).background(Petal.background)
         .navigationTitle("My moves").navigationBarTitleDisplayMode(.inline)
@@ -103,21 +105,24 @@ struct CatalogPicker: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("My moves") {
-                    if store.data.moves.isEmpty {
-                        Text("Turn on “Save a copy to My moves” in stretch details, or create a move in Discover.")
-                            .font(.footnote).foregroundStyle(Petal.muted)
-                    } else if saved.isEmpty { Text("No matching saved moves").foregroundStyle(Petal.muted) }
-                    ForEach(saved) { step in
-                        Button { onAdd(step.freshCopy()); added += 1 } label: { MoveRow(step: step, icon: "plus.circle.fill") }
+                Group {
+                    Section("My moves") {
+                        if store.data.moves.isEmpty {
+                            Text("Turn on “Save a copy to My moves” in stretch details, or create a move in Discover.")
+                                .font(.footnote).foregroundStyle(Petal.muted)
+                        } else if saved.isEmpty { Text("No matching saved moves").foregroundStyle(Petal.muted) }
+                        ForEach(saved) { step in
+                            Button { onAdd(step.freshCopy()); added += 1 } label: { MoveRow(step: step, icon: "plus.circle.fill") }
+                        }
                     }
-                }
-                Section("Illustrated stretches") {
-                    ForEach(catalog) { entry in
-                        Button { onAdd(entry.step); added += 1 } label: { MoveRow(step: entry.step, icon: "plus.circle.fill") }
+                    Section("Illustrated stretches") {
+                        ForEach(catalog) { entry in
+                            Button { onAdd(entry.step); added += 1 } label: { MoveRow(step: entry.step, icon: "plus.circle.fill") }
+                        }
                     }
-                }
+                }.petalRows()
             }
+            .scrollContentBackground(.hidden).background(Petal.background)
             .navigationTitle("Choose stretches").navigationBarTitleDisplayMode(.inline)
             .searchable(text: $search)
             .safeAreaInset(edge: .bottom) { Text("\(added) added · Tap again to repeat a move").font(.caption).padding().frame(maxWidth: .infinity).background(Petal.background) }

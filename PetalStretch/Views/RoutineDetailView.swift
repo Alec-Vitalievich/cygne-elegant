@@ -31,7 +31,7 @@ struct RoutineDetailView: View {
                         ForEach(routine.roundHolds) { hold in
                             let step = hold.step
                             HStack(alignment: .top, spacing: 13) {
-                                Text(String(format: "%02d", hold.id + 1)).font(.system(.headline, design: .serif)).foregroundStyle(Petal.rose).fixedSize().frame(minWidth: 28)
+                                Text(String(format: "%02d", hold.id + 1)).font(.system(.headline, design: .chosen(or: .serif))).foregroundStyle(Petal.rose).fixedSize().frame(minWidth: 28)
                                 VStack(alignment: .leading, spacing: 7) {
                                     Text(hold.label).font(.headline).foregroundStyle(Petal.ink)
                                     Text("\(step.seconds)s · \(step.area.rawValue)").font(.caption).foregroundStyle(Petal.muted)

@@ -51,12 +51,12 @@ struct RoutineIconPicker: View {
                 Picker("Icon style", selection: $useEmoji) { Text("Emoji").tag(true); Text("Symbols").tag(false) }.pickerStyle(.segmented)
                 if useEmoji {
                     TextField("Type an emoji using your keyboard", text: Binding(get: { routine.emoji ?? "" }, set: { routine.emoji = String($0.prefix(3)) }))
-                        .font(.title2).padding(16).background(.white, in: RoundedRectangle(cornerRadius: 16))
+                        .font(.title2).padding(16).background(Petal.surface, in: RoundedRectangle(cornerRadius: 16))
                     Text("Choose below or use the emoji keyboard. Up to three emoji or characters.").font(.caption).foregroundStyle(Petal.muted)
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 52))], spacing: 12) {
                         ForEach(emojiChoices, id: \.self) { emoji in
                             Button { routine.emoji = emoji } label: {
-                                Text(emoji).font(.system(size: 29)).frame(maxWidth: .infinity).frame(height: 54).background(routine.emoji == emoji ? Petal.blush : .white, in: RoundedRectangle(cornerRadius: 15))
+                                Text(emoji).font(.system(size: 29)).frame(maxWidth: .infinity).frame(height: 54).background(routine.emoji == emoji ? Petal.blush : Petal.surface, in: RoundedRectangle(cornerRadius: 15))
                             }.buttonStyle(.plain).accessibilityLabel("Choose \(emoji)").accessibilityAddTraits(routine.emoji == emoji ? .isSelected : [])
                         }
                     }
@@ -64,7 +64,7 @@ struct RoutineIconPicker: View {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 85))], spacing: 14) {
                         ForEach(RoutineSymbol.all) { icon in
                             Button { routine.symbol = icon.symbol; routine.emoji = nil } label: {
-                                VStack(spacing: 9) { Image(systemName: icon.symbol).font(.title2); Text(icon.name).font(.caption) }.frame(maxWidth: .infinity).frame(height: 80).background(routine.symbol == icon.symbol ? Petal.blush : .white, in: RoundedRectangle(cornerRadius: 17)).foregroundStyle(Petal.rose)
+                                VStack(spacing: 9) { Image(systemName: icon.symbol).font(.title2); Text(icon.name).font(.caption) }.frame(maxWidth: .infinity).frame(height: 80).background(routine.symbol == icon.symbol ? Petal.blush : Petal.surface, in: RoundedRectangle(cornerRadius: 17)).foregroundStyle(Petal.rose)
                             }.buttonStyle(.plain).accessibilityAddTraits(routine.symbol == icon.symbol ? .isSelected : [])
                         }
                     }

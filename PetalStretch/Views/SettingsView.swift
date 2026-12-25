@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 @MainActor
 struct SettingsView: View {
     @EnvironmentObject private var store: AppStore
+    @AppStorage(Appearance.setting) private var appearance = Appearance.light
     @State private var reminderDate = Date()
     @State private var reminderBusy = false
     @State private var exporting = false
@@ -19,50 +20,58 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            Section {
-                Toggle("Transition chimes", isOn: $store.data.preferences.beeps)
-                Toggle("Final three-second countdown", isOn: $store.data.preferences.countdown).disabled(!store.data.preferences.beeps)
-                Toggle("Speak stretch names on screen", isOn: $store.data.preferences.voice)
-                Toggle("Gentle haptics on screen", isOn: $store.data.preferences.haptics)
-                Toggle("Keep screen awake", isOn: $store.data.preferences.keepAwake)
-            } header: { Text("Your timer") } footer: { Text("Timer preferences apply to the next session. Chimes follow media volume, including when your phone is in Silent mode.") }
-            if store.data.preferences.voice { VoiceOptions() }
-            Section {
-                Toggle("Background tone & media controls (optional)", isOn: $store.data.preferences.ambient)
-                Text("Off by default: stretches are quiet between transition cues. Enable this only if you want a continuous audible tone and lock-screen media controls.")
-                Text("On: a soft audible background tone plays throughout the session. Cues are part of that track, and the lock-screen media controls let you pause, resume or skip. Use your iPhone’s volume controls.")
-                Text("Off: the timer catches up when you reopen the app. Background transitions use local notifications, which can be delayed or silenced by iOS, Focus or notification settings. Up to 58 upcoming transitions plus the finish alert are queued.")
-                Text("Spoken names and haptics are provided while the app is visible. Calls or disconnected headphones pause audio sessions. Force-quitting the app stops audio.")
-            } header: { Text("When the screen is locked") } footer: { Text("This uses the standard media panel, not a separate Lock Screen widget or Live Activity.") }
-            .font(.subheadline)
-            Section("A gentle intention") { Stepper("\(countText(store.data.preferences.weeklyGoal, "session")) per week", value: $store.data.preferences.weeklyGoal, in: 1...14) }
-            Section {
-                Toggle("Daily reminder", isOn: $store.data.preferences.reminderEnabled)
-                DatePicker("Time", selection: $reminderDate, displayedComponents: .hourAndMinute).disabled(!store.data.preferences.reminderEnabled)
-                Button(reminderBusy ? "Applying…" : "Apply reminder") { applyReminder() }.disabled(reminderBusy)
-                Button("Open iPhone notification settings") { if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) } }
-            } header: { Text("Make a little space") } footer: { Text("Tap Apply reminder after changing its time or turning it on. Turning it off cancels the existing reminder immediately.") }
-            Section {
-                Button { exportFile = .backup(BackupDocument(store.data)); exporting = true } label: { Label("Back up everything", systemImage: "externaldrive") }
-                Button { importing = true } label: { Label("Restore or import a file", systemImage: "square.and.arrow.down") }
-                Text("A backup holds your routines, moves, photos, journal and settings. Use it to move to a new iPhone. Restoring replaces what’s in the app now.").font(.caption).foregroundStyle(Petal.muted)
-            } header: { Text("Backup") }
-            Section {
-                Button { exportFile = .routines(RoutineDocument(routines: store.data.routines, savedMoves: store.data.moves)); exporting = true } label: { Label("Export routines & moves", systemImage: "square.and.arrow.up") }.disabled(store.data.routines.isEmpty && store.data.moves.isEmpty)
-                Button {
-                    do { exportFile = .routines(try RoutineDocument(petalRoutines: store.data.routines)); exporting = true }
-                    catch { notice = error.localizedDescription }
-                } label: { Label("Export for Petal Stretch", systemImage: "arrow.up.doc") }
-                .disabled(store.data.routines.isEmpty)
-                Text("Importing routines adds copies. Use the regular export to keep saved moves and illustrations. Petal Stretch receives routines only, with grouped sides as labelled steps and newer poses as custom moves. Neither format includes your journal or settings, so they’re safe to share.").font(.caption).foregroundStyle(Petal.muted)
-            } header: { Text("Share routines") }
-            BariStoreUpdates()
-            Section("About Cygne Élégant") {
-                Text("Made for gentle routines, personal timers and a little everyday consistency.")
-                Text("Your routines, selected photos and journal are saved locally. Linked images load from their original websites, and web/video references open when tapped. No account is required. Export a copy before deleting the app or changing its bundle identifier.").font(.footnote).foregroundStyle(Petal.muted)
-                Link("General stretching guidance · NHS", destination: URL(string: "https://www.nhs.uk/live-well/exercise/how-to-stretch-after-exercising/")!)
-            }
-            Section { Button("Clear session history", role: .destructive) { clearHistory = true }.disabled(store.data.history.isEmpty) }
+            Group {
+                Section {
+                    Picker("Light or dark", selection: $appearance) {
+                        ForEach(Appearance.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    }
+                    NavigationLink("Colours and fonts") { LookScreen() }
+                } header: { Text("Your look") } footer: { Text("Automatic follows your iPhone. Your look stays on this iPhone and isn’t part of a backup.") }
+                Section {
+                    Toggle("Transition chimes", isOn: $store.data.preferences.beeps)
+                    Toggle("Final three-second countdown", isOn: $store.data.preferences.countdown).disabled(!store.data.preferences.beeps)
+                    Toggle("Speak stretch names on screen", isOn: $store.data.preferences.voice)
+                    Toggle("Gentle haptics on screen", isOn: $store.data.preferences.haptics)
+                    Toggle("Keep screen awake", isOn: $store.data.preferences.keepAwake)
+                } header: { Text("Your timer") } footer: { Text("Timer preferences apply to the next session. Chimes follow media volume, including when your phone is in Silent mode.") }
+                if store.data.preferences.voice { VoiceOptions() }
+                Section {
+                    Toggle("Background tone & media controls (optional)", isOn: $store.data.preferences.ambient)
+                    Text("Off by default: stretches are quiet between transition cues. Enable this only if you want a continuous audible tone and lock-screen media controls.")
+                    Text("On: a soft audible background tone plays throughout the session. Cues are part of that track, and the lock-screen media controls let you pause, resume or skip. Use your iPhone’s volume controls.")
+                    Text("Off: the timer catches up when you reopen the app. Background transitions use local notifications, which can be delayed or silenced by iOS, Focus or notification settings. Up to 58 upcoming transitions plus the finish alert are queued.")
+                    Text("Spoken names and haptics are provided while the app is visible. Calls or disconnected headphones pause audio sessions. Force-quitting the app stops audio.")
+                } header: { Text("When the screen is locked") } footer: { Text("This uses the standard media panel, not a separate Lock Screen widget or Live Activity.") }
+                .font(.subheadline)
+                Section("A gentle intention") { Stepper("\(countText(store.data.preferences.weeklyGoal, "session")) per week", value: $store.data.preferences.weeklyGoal, in: 1...14) }
+                Section {
+                    Toggle("Daily reminder", isOn: $store.data.preferences.reminderEnabled)
+                    DatePicker("Time", selection: $reminderDate, displayedComponents: .hourAndMinute).disabled(!store.data.preferences.reminderEnabled)
+                    Button(reminderBusy ? "Applying…" : "Apply reminder") { applyReminder() }.disabled(reminderBusy)
+                    Button("Open iPhone notification settings") { if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) } }
+                } header: { Text("Make a little space") } footer: { Text("Tap Apply reminder after changing its time or turning it on. Turning it off cancels the existing reminder immediately.") }
+                Section {
+                    Button { exportFile = .backup(BackupDocument(store.data)); exporting = true } label: { Label("Back up everything", systemImage: "externaldrive") }
+                    Button { importing = true } label: { Label("Restore or import a file", systemImage: "square.and.arrow.down") }
+                    Text("A backup holds your routines, moves, photos, journal and settings. Use it to move to a new iPhone. Restoring replaces what’s in the app now.").font(.caption).foregroundStyle(Petal.muted)
+                } header: { Text("Backup") }
+                Section {
+                    Button { exportFile = .routines(RoutineDocument(routines: store.data.routines, savedMoves: store.data.moves)); exporting = true } label: { Label("Export routines & moves", systemImage: "square.and.arrow.up") }.disabled(store.data.routines.isEmpty && store.data.moves.isEmpty)
+                    Button {
+                        do { exportFile = .routines(try RoutineDocument(petalRoutines: store.data.routines)); exporting = true }
+                        catch { notice = error.localizedDescription }
+                    } label: { Label("Export for Petal Stretch", systemImage: "arrow.up.doc") }
+                    .disabled(store.data.routines.isEmpty)
+                    Text("Importing routines adds copies. Use the regular export to keep saved moves and illustrations. Petal Stretch receives routines only, with grouped sides as labelled steps and newer poses as custom moves. Neither format includes your journal or settings, so they’re safe to share.").font(.caption).foregroundStyle(Petal.muted)
+                } header: { Text("Share routines") }
+                BariStoreUpdates()
+                Section("About Cygne Élégant") {
+                    Text("Made for gentle routines, personal timers and a little everyday consistency.")
+                    Text("Your routines, selected photos and journal are saved locally. Linked images load from their original websites, and web/video references open when tapped. No account is required. Export a copy before deleting the app or changing its bundle identifier.").font(.footnote).foregroundStyle(Petal.muted)
+                    Link("General stretching guidance · NHS", destination: URL(string: "https://www.nhs.uk/live-well/exercise/how-to-stretch-after-exercising/")!)
+                }
+                Section { Button("Clear session history", role: .destructive) { clearHistory = true }.disabled(store.data.history.isEmpty) }
+            }.petalRows()
         }
         .scrollContentBackground(.hidden).background(Petal.background)
         .navigationTitle("Make it yours").navigationBarTitleDisplayMode(.inline)
@@ -123,6 +132,44 @@ struct SettingsView: View {
             do { try await NotificationService.shared.scheduleReminder(store.data.preferences); notice = store.data.preferences.reminderEnabled ? "Your daily reminder is set." : "Your reminder is turned off." }
             catch { store.data.preferences.reminderEnabled = false; notice = error.localizedDescription }
         }
+    }
+}
+
+/// Changes show straight away, here and in the rest of the app.
+@MainActor
+struct LookScreen: View {
+    var body: some View {
+        @Bindable var store = LookStore.shared
+        Form {
+            Group {
+                Section {
+                    BalletHeading("Cygne Élégant", 41, centered: true, singleLine: true).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity)
+                    Text("Breathe gently and reach a little further.").foregroundStyle(Petal.muted)
+                } header: { Text("Preview") }
+                Section("Colour") {
+                    ThemeGrid(accent: 0xA83B63).padding(.vertical, 6)
+                    ColorPicker("Choose my own colour", selection: .customLook, supportsOpacity: false)
+                    Text("Shades are worked out for you, so words stay easy to read. The sketches keep their own colours.").font(.footnote).foregroundStyle(Petal.muted)
+                }
+                Section("Lettering") {
+                    Picker("Text", selection: $store.look.text) {
+                        ForEach(AppLook.Lettering.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    }
+                    Picker("Headings", selection: $store.look.headings) {
+                        Text("Script").tag(AppLook.Headings.original)
+                        Text("Match the text").tag(AppLook.Headings.matching)
+                    }
+                }
+                Section {
+                    Picker("Text size", selection: $store.look.size) {
+                        ForEach(AppLook.Size.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    }.pickerStyle(.segmented).labelsHidden()
+                } header: { Text("Text size") } footer: { Text("Standard follows the text size on your iPhone.") }
+                Section { Button("Back to the original look") { store.look = AppLook() }.disabled(store.look == AppLook()) }
+            }.petalRows()
+        }
+        .scrollContentBackground(.hidden).background(Petal.background)
+        .navigationTitle("Colours and fonts").navigationBarTitleDisplayMode(.inline)
     }
 }
 

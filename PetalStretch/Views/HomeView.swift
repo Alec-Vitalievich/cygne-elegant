@@ -3,6 +3,7 @@ import SwiftUI
 @MainActor
 struct HomeView: View {
     @EnvironmentObject private var store: AppStore
+    @Environment(\.colorScheme) private var scheme
     @State private var search = ""
     @State private var draft: Routine?
     private var routines: [Routine] {
@@ -15,7 +16,11 @@ struct HomeView: View {
                 if search.isEmpty {
                     VStack(spacing: 0) {
                         Image("Swan").resizable().scaledToFit().frame(width: 90, height: 90)
-                            .blendMode(.multiply).accessibilityHidden(true)
+                            .blendMode(.multiply)
+                            .background(Petal.background).compositingGroup()
+                            .environment(\.colorScheme, .light)
+                            .clipShape(RoundedRectangle(cornerRadius: scheme == .dark ? 45 : 0))
+                            .padding(.bottom, scheme == .dark ? 10 : 0).accessibilityHidden(true)
                         BalletHeading("Cygne Élégant", 54, centered: true, singleLine: true).fixedSize(horizontal: false, vertical: true)
                         HStack(spacing: 8) {
                             Label("\(store.weeklySessions) / \(store.data.preferences.weeklyGoal) this week", systemImage: "heart")
@@ -29,7 +34,7 @@ struct HomeView: View {
                     Button { draft = Routine(emoji: "🦢") } label: {
                         Label("New", systemImage: "plus")
                             .font(.subheadline.weight(.semibold)).padding(.horizontal, 17).padding(.vertical, 12)
-                            .background(Petal.rose, in: Capsule()).foregroundStyle(.white)
+                            .background(Petal.roseFill, in: Capsule()).foregroundStyle(.white)
                     }
                 }
                 if routines.isEmpty {
@@ -62,7 +67,7 @@ struct RoutineCard: View {
             ZStack(alignment: .topLeading) {
                 StepVisualView(step: routine.steps.first ?? StretchStep()).frame(height: 174)
                 RoutineIconView(routine: routine, size: 26)
-                    .padding(10).background(.white.opacity(0.93), in: Capsule())
+                    .padding(10).background(Petal.surface.opacity(0.93), in: Capsule())
                     .overlay(Capsule().stroke(Petal.blush, lineWidth: 1)).padding(10)
             }
             HStack(spacing: 12) {

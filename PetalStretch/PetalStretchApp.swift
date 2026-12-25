@@ -6,12 +6,13 @@ struct PetalStretchApp: App {
     @StateObject private var store = AppStore()
     @StateObject private var session = SessionController()
     @Environment(\.scenePhase) private var scenePhase
+    // Light until you choose, as in earlier versions.
+    @AppStorage(Appearance.setting) private var appearance = Appearance.light
 
     var body: some Scene {
         WindowGroup {
-            RootView()
+            Dressed(appearance: appearance) { RootView() }
                 .environmentObject(store).environmentObject(session)
-                .tint(Petal.rose).preferredColorScheme(.light)
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .background { session.backgroundChanged(true); store.save() }
                     if phase == .active { session.backgroundChanged(false) }
@@ -36,12 +37,12 @@ struct RootView: View {
             if session.active && !session.isPresented {
                 Button { session.isPresented = true } label: {
                     HStack { Image(systemName: "play.circle.fill"); Text(session.phase?.title ?? "Preparing your session"); Spacer(); Text(clockText(session.remaining)).monospacedDigit() }
-                        .font(.subheadline.weight(.semibold)).padding().foregroundStyle(.white).background(Petal.rose)
+                        .font(.subheadline.weight(.semibold)).padding().foregroundStyle(.white).background(Petal.roseFill)
                 }
             } else if session.result != nil && !session.isPresented {
                 Button { session.isPresented = true } label: {
                     HStack { Image(systemName: "checkmark.circle.fill"); Text("Session finished"); Spacer(); Text("See summary") }
-                        .font(.subheadline.weight(.semibold)).padding().foregroundStyle(.white).background(Petal.rose)
+                        .font(.subheadline.weight(.semibold)).padding().foregroundStyle(.white).background(Petal.roseFill)
                 }
             }
         }

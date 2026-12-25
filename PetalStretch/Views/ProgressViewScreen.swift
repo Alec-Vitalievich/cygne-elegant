@@ -97,7 +97,7 @@ struct ProgressViewScreen: View {
         }.petalCard()
     }
     private func metric(_ value: String, label: String, symbol: String) -> some View {
-        VStack(spacing: 8) { Image(systemName: symbol).foregroundStyle(Petal.rose); Text(value).font(.system(.title, design: .serif)); Text(label).font(.caption).foregroundStyle(Petal.muted) }.frame(maxWidth: .infinity).padding(.vertical, 18).background(.white, in: RoundedRectangle(cornerRadius: 20)).foregroundStyle(Petal.ink)
+        VStack(spacing: 8) { Image(systemName: symbol).foregroundStyle(Petal.rose); Text(value).font(.system(.title, design: .chosen(or: .serif))); Text(label).font(.caption).foregroundStyle(Petal.muted) }.frame(maxWidth: .infinity).padding(.vertical, 18).background(Petal.surface, in: RoundedRectangle(cornerRadius: 20)).foregroundStyle(Petal.ink)
     }
     private func milestone(_ title: String, detail: String, achieved: Bool) -> some View {
         HStack { Image(systemName: achieved ? "checkmark.seal.fill" : "seal").font(.title2).foregroundStyle(achieved ? Petal.rose : Petal.muted.opacity(0.5)).accessibilityLabel(achieved ? "Reached" : "Not reached yet"); VStack(alignment: .leading, spacing: 3) { Text(title).font(.subheadline.weight(.medium)); Text(detail).font(.caption).foregroundStyle(Petal.muted) }; Spacer() }
@@ -115,19 +115,21 @@ struct HistoryEditor: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    LabeledContent("Routine", value: record.routineName)
-                    LabeledContent("Date", value: record.date.formatted(date: .abbreviated, time: .shortened))
-                    LabeledContent("Time stretching", value: durationText(record.practicedSeconds))
-                    if let fitted = record.fittedText { LabeledContent("Fit my time", value: fitted) }
-                    LabeledContent("Full holds", value: "\(record.completedHolds) / \(record.totalHolds)")
-                    LabeledContent("Status", value: record.complete ? "Completed" : "Partial")
-                }
-                Section("Your reflections") {
-                    Picker("Feeling", selection: $record.feeling) { Text("Not recorded").tag(""); ForEach(["Relaxed", "Energised", "Same", "Uncomfortable"], id: \.self) { Text($0).tag($0) } }
-                    TextField("Notes", text: $record.note, axis: .vertical).lineLimit(4...10)
-                }
-                Section { Button("Delete this session", role: .destructive) { confirmDelete = true } }
+                Group {
+                    Section {
+                        LabeledContent("Routine", value: record.routineName)
+                        LabeledContent("Date", value: record.date.formatted(date: .abbreviated, time: .shortened))
+                        LabeledContent("Time stretching", value: durationText(record.practicedSeconds))
+                        if let fitted = record.fittedText { LabeledContent("Fit my time", value: fitted) }
+                        LabeledContent("Full holds", value: "\(record.completedHolds) / \(record.totalHolds)")
+                        LabeledContent("Status", value: record.complete ? "Completed" : "Partial")
+                    }
+                    Section("Your reflections") {
+                        Picker("Feeling", selection: $record.feeling) { Text("Not recorded").tag(""); ForEach(["Relaxed", "Energised", "Same", "Uncomfortable"], id: \.self) { Text($0).tag($0) } }
+                        TextField("Notes", text: $record.note, axis: .vertical).lineLimit(4...10)
+                    }
+                    Section { Button("Delete this session", role: .destructive) { confirmDelete = true } }
+                }.petalRows()
             }.scrollContentBackground(.hidden).background(Petal.background)
                 .navigationTitle("Session journal").navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }; ToolbarItem(placement: .confirmationAction) { Button("Save") { store.updateRecord(record); dismiss() } } }

@@ -39,6 +39,8 @@ struct PoseArt: View {
                 }
             }.compositingGroup()
         }
+        // The sketches are dark lines on white, so they keep a light tile in dark mode.
+        .environment(\.colorScheme, .light)
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .accessibilityLabel(photo != nil ? "Your stretch photo" : pose == .custom ? "Ballet slippers" : "Sketch of \(pose.title)")
     }

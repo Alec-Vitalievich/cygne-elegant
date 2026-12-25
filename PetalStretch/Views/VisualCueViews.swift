@@ -95,7 +95,7 @@ struct VisualCuePreview: View {
                         ScrollView {
                             VStack(alignment: .leading, spacing: 20) {
                                 RemoteCueImage(url: url).frame(height: 360)
-                                Text(cue.label).font(.system(.title2, design: .serif)).foregroundStyle(Petal.ink)
+                                Text(cue.label).font(.system(.title2, design: .chosen(or: .serif))).foregroundStyle(Petal.ink)
                                 Text(url.host ?? "Online image").font(.caption).foregroundStyle(Petal.muted)
                                 Button("Open original image in browser") { openBrowser = true }.buttonStyle(PetalButtonStyle(secondary: true))
                             }.padding(22)
@@ -128,21 +128,23 @@ struct VisualCueEditor: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Your reference") {
-                    Picker("Type", selection: $cue.kind) { ForEach(VisualCueKind.allCases) { Text($0.rawValue).tag($0) } }
-                    TextField("Title (optional)", text: $cue.title).focused($typing)
-                    TextField("Paste a web, image or YouTube link", text: $cue.address, axis: .vertical).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled().focused($typing)
-                }
-                if cue.kind == .video {
+                Group {
+                    Section("Your reference") {
+                        Picker("Type", selection: $cue.kind) { ForEach(VisualCueKind.allCases) { Text($0.rawValue).tag($0) } }
+                        TextField("Title (optional)", text: $cue.title).focused($typing)
+                        TextField("Paste a web, image or YouTube link", text: $cue.address, axis: .vertical).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled().focused($typing)
+                    }
+                    if cue.kind == .video {
+                        Section {
+                            HStack { Text("Start at (seconds)"); Spacer(); TextField("0", value: $cue.startSeconds, format: .number).keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 90).focused($typing) }
+                        } footer: { Text("Optional for YouTube links. Zero keeps any timestamp already in the pasted link. Other video sites keep their original link.") }
+                    }
                     Section {
-                        HStack { Text("Start at (seconds)"); Spacer(); TextField("0", value: $cue.startSeconds, format: .number).keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 90).focused($typing) }
-                    } footer: { Text("Optional for YouTube links. Zero keeps any timestamp already in the pasted link. Other video sites keep their original link.") }
-                }
-                Section {
-                    Link(destination: searchURL) { Label("Search YouTube for this stretch", systemImage: "magnifyingglass") }
-                    Text("Copy a demonstration’s Share link and paste it above. For an image, use its direct https image address rather than a search results page.").font(.footnote).foregroundStyle(Petal.muted)
-                    Text("Videos and web pages open in an in-app browser when you tap them. Linked content needs internet access. Opening a reference from the session pauses the timer; resume when ready.").font(.footnote).foregroundStyle(Petal.muted)
-                }
+                        Link(destination: searchURL) { Label("Search YouTube for this stretch", systemImage: "magnifyingglass") }
+                        Text("Copy a demonstration’s Share link and paste it above. For an image, use its direct https image address rather than a search results page.").font(.footnote).foregroundStyle(Petal.muted)
+                        Text("Videos and web pages open in an in-app browser when you tap them. Linked content needs internet access. Opening a reference from the session pauses the timer; resume when ready.").font(.footnote).foregroundStyle(Petal.muted)
+                    }
+                }.petalRows()
             }.scrollContentBackground(.hidden).background(Petal.background)
                 .navigationTitle("Add a visual cue").navigationBarTitleDisplayMode(.inline)
                 .toolbar {
