@@ -25,6 +25,7 @@ struct RoutineDetailView: View {
                             Text(routine.subtitle).foregroundStyle(Petal.muted)
                         }
                         HStack { Pill(text: durationText(routine.totalSeconds), symbol: "clock"); Pill(text: "\(routine.rounds) round\(routine.rounds == 1 ? "" : "s")"); Pill(text: "\(routine.restSeconds)s rest") }
+                            .lineLimit(1).minimumScaleFactor(0.5)
                         Button { session.start(routine, store: store) } label: { Label(session.active ? "Return to session" : "Begin stretching", systemImage: "play.fill") }.buttonStyle(PetalButtonStyle())
                         if !session.active { FitTimeCard(routine: routine) }
                         SectionTitle(title: "Your flow", subtitle: "\(routine.prepareSeconds)s to settle in · \(countText(routine.roundHolds.count, "hold")) per round")

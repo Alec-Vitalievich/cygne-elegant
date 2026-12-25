@@ -74,6 +74,7 @@ struct SettingsView: View {
         }
         .scrollContentBackground(.hidden).background(Petal.background)
         .navigationTitle("Make it yours").navigationBarTitleDisplayMode(.inline)
+        .task { if await NotificationService.shared.reminderMissing(store.data.preferences) { applyReminder() } }
         .onAppear {
             reminderDate = Calendar.current.date(from: DateComponents(hour: store.data.preferences.reminderHour, minute: store.data.preferences.reminderMinute)) ?? Date()
         }

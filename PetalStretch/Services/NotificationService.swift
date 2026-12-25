@@ -20,6 +20,16 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
     func permission() async throws -> Bool {
         try await center.requestAuthorization(options: [.alert, .sound])
     }
+    /// Earlier versions could show the reminder as on without setting it.
+    func reminderMissing(_ prefs: Preferences) async -> Bool {
+        guard prefs.reminderEnabled else { return false }
+        return !(await center.pendingNotificationRequests()).contains { $0.identifier == "petal.daily" }
+    }
+    /// Sets a missing reminder when the app opens. It never asks for permission: Settings does that.
+    func restoreReminder(_ prefs: Preferences) async {
+        guard await reminderMissing(prefs), await center.notificationSettings().authorizationStatus == .authorized else { return }
+        try? await scheduleReminder(prefs)
+    }
     func scheduleReminder(_ prefs: Preferences) async throws {
         center.removePendingNotificationRequests(withIdentifiers: ["petal.daily"])
         guard prefs.reminderEnabled else { return }
