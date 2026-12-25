@@ -113,13 +113,16 @@ enum ImportedFile {
     case backup(AppData)
 
     static func read(_ bytes: Data) throws -> ImportedFile {
-        struct Header: Decodable { var format: String? }
+        struct Header: Decodable { var format: String?; var version: Int? }
+        let unreadable = TransferError.issue("This file isn’t a Cygne Élégant backup or routine export, or part of it is missing. Nothing in the app has changed.")
         guard bytes.count <= FileLimit.backup else { throw TransferError.issue("The maximum backup size is 250 MB.") }
-        guard try JSONDecoder().decode(Header.self, from: bytes).format == FullBackup.currentFormat else {
-            return .routines(try RoutineArchive.readTransfer(bytes))
+        guard let header = try? JSONDecoder().decode(Header.self, from: bytes), let format = header.format else { throw unreadable }
+        guard format == FullBackup.currentFormat else {
+            do { return .routines(try RoutineArchive.readTransfer(bytes)) }
+            catch is DecodingError { throw unreadable }
         }
-        let backup = try JSONDecoder().decode(FullBackup.self, from: bytes)
-        guard backup.version == 1 else { throw TransferError.issue("This backup was made by a newer version. Update Cygne Élégant before restoring it.") }
+        guard header.version == 1 else { throw TransferError.issue("This backup was made by a newer version. Update Cygne Élégant before restoring it.") }
+        guard let backup = try? JSONDecoder().decode(FullBackup.self, from: bytes) else { throw unreadable }
         return .backup(try backup.data.checked())
     }
 }

@@ -37,9 +37,9 @@ obj('resources',f'isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; fi
 obj('frameworks','isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;')
 target_settings={
  'ASSETCATALOG_COMPILER_APPICON_NAME':'AppIcon', 'CODE_SIGN_STYLE':'Automatic',
- 'CURRENT_PROJECT_VERSION':'11', 'DEVELOPMENT_TEAM':'', 'ENABLE_PREVIEWS':'YES',
+ 'CURRENT_PROJECT_VERSION':'12', 'DEVELOPMENT_TEAM':'', 'ENABLE_PREVIEWS':'YES',
  'GENERATE_INFOPLIST_FILE':'NO', 'INFOPLIST_FILE':'PetalStretch/Info.plist',
- 'IPHONEOS_DEPLOYMENT_TARGET':'17.0', 'MARKETING_VERSION':'2.5.0',
+ 'IPHONEOS_DEPLOYMENT_TARGET':'17.0', 'MARKETING_VERSION':'2.5.1',
  'PRODUCT_BUNDLE_IDENTIFIER':'com.personal.petalstretch', 'PRODUCT_NAME':'$(TARGET_NAME)',
  'SDKROOT':'iphoneos','SUPPORTED_PLATFORMS':'iphoneos iphonesimulator',
  'SUPPORTS_MACCATALYST':'NO','SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD':'NO',

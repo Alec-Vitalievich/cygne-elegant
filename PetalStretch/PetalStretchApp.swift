@@ -18,6 +18,7 @@ struct PetalStretchApp: App {
                     if phase == .active { session.backgroundChanged(false) }
                 }
                 .onAppear { _ = NotificationService.shared }
+                .task { await NotificationService.shared.restoreReminder(store.data.preferences) }
         }
     }
 }
@@ -26,25 +27,32 @@ struct PetalStretchApp: App {
 struct RootView: View {
     @EnvironmentObject private var store: AppStore
     @EnvironmentObject private var session: SessionController
+    /// Each tab has its own bar below its pages. Around all the tabs, it would cover their buttons.
+    private func page(@ViewBuilder content: () -> some View) -> some View {
+        VStack(spacing: 0) {
+            NavigationStack { content() }
+            sessionBar
+        }.background(Petal.background)
+    }
+    @ViewBuilder private var sessionBar: some View {
+        if session.active && !session.isPresented {
+            Button { session.isPresented = true } label: {
+                HStack { Image(systemName: "play.circle.fill"); Text(session.phase?.title ?? "Preparing your session"); Spacer(); Text(clockText(session.remaining)).monospacedDigit() }
+                    .font(.subheadline.weight(.semibold)).padding().foregroundStyle(.white).background(Petal.roseFill, ignoresSafeAreaEdges: [])
+            }
+        } else if session.result != nil && !session.isPresented {
+            Button { session.isPresented = true } label: {
+                HStack { Image(systemName: "checkmark.circle.fill"); Text("Session finished"); Spacer(); Text("See summary") }
+                    .font(.subheadline.weight(.semibold)).padding().foregroundStyle(.white).background(Petal.roseFill, ignoresSafeAreaEdges: [])
+            }
+        }
+    }
     var body: some View {
         TabView {
-            NavigationStack { HomeView() }.tabItem { Label("Routines", systemImage: "square.grid.2x2") }
-            NavigationStack { LibraryView() }.tabItem { Label("Discover", systemImage: "sparkles") }
-            NavigationStack { ProgressViewScreen() }.tabItem { Label("Progress", systemImage: "chart.bar.xaxis") }
-            NavigationStack { SettingsView() }.tabItem { Label("Settings", systemImage: "slider.horizontal.3") }
-        }
-        .safeAreaInset(edge: .bottom) {
-            if session.active && !session.isPresented {
-                Button { session.isPresented = true } label: {
-                    HStack { Image(systemName: "play.circle.fill"); Text(session.phase?.title ?? "Preparing your session"); Spacer(); Text(clockText(session.remaining)).monospacedDigit() }
-                        .font(.subheadline.weight(.semibold)).padding().foregroundStyle(.white).background(Petal.roseFill)
-                }
-            } else if session.result != nil && !session.isPresented {
-                Button { session.isPresented = true } label: {
-                    HStack { Image(systemName: "checkmark.circle.fill"); Text("Session finished"); Spacer(); Text("See summary") }
-                        .font(.subheadline.weight(.semibold)).padding().foregroundStyle(.white).background(Petal.roseFill)
-                }
-            }
+            page { HomeView() }.tabItem { Label("Routines", systemImage: "square.grid.2x2") }
+            page { LibraryView() }.tabItem { Label("Discover", systemImage: "sparkles") }
+            page { ProgressViewScreen() }.tabItem { Label("Progress", systemImage: "chart.bar.xaxis") }
+            page { SettingsView() }.tabItem { Label("Settings", systemImage: "slider.horizontal.3") }
         }
         // A new day changes the streak and this week’s count, even when nothing is edited.
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in store.objectWillChange.send() }

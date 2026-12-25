@@ -108,7 +108,7 @@ struct Routine: Identifiable, Codable, Equatable {
     }
     func duplicated() -> Routine {
         var copy = self
-        copy.id = UUID(); copy.name += " · copy"; copy.createdAt = Date()
+        copy.id = UUID(); copy.name = String(name.prefix(100 - 7)) + " · copy"; copy.createdAt = Date()
         copy.steps = steps.map { var step = $0; step.id = UUID(); return step }
         return copy
     }
