@@ -14,6 +14,16 @@
       "localizedDescription": "Illustrated stretching routines, voice cues and a custom timer.",
       "versions": [
         {
+          "version": "2.5.0",
+          "buildVersion": "11",
+          "size": 6227642,
+          "sha256": "4f0ac349eedd5471176b407473e79b0a7cdb56938f27e480e1e5c47bc1fdb214",
+          "minOSVersion": "17.0",
+          "downloadURL": "https://github.com/Alec-Vitalievich/cygne-elegant/releases/download/v2.5.0/CygneElegant.ipa",
+          "date": "2026-12-25T13:48:05Z",
+          "localizedDescription": "Choose the app's colour, fonts and text size in Settings, and stretch in dark mode"
+        },
+        {
           "version": "2.4.1",
           "buildVersion": "10",
           "size": 6148849,
