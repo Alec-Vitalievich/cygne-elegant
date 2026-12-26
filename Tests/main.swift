@@ -519,7 +519,10 @@ expect(Shade(0xF598B8).contrast(Shade(0x4D2C3A)) >= 4.5 && Shade(0xCDB0BB).contr
 // The recorded voice.
 expect(SpokenCue.clip("Child’s pose, left side.") == "child-s-pose-left-side" && SpokenCue.clip("Child's Pose, Left side.") == "child-s-pose-left-side", "Quotes and capitals don't matter")
 expect(SpokenCue.clip("Cat–cow.") == SpokenCue.clip("cat-cow") && SpokenCue.clip("Plié.") == "plie", "Dashes and accents don't matter")
-expect(duetPlan.phases.prefix(3).map(SpokenCue.words) == [["Get ready."], ["Forward lunge, left side."], ["Up next.", "Reverse lunge, left side."]], "Words for each part of a session")
+var slowerDuo = duo
+slowerDuo.restSeconds = 4
+expect(SessionPlan(routine: slowerDuo).phases.prefix(3).map(SpokenCue.words) == [["Get ready."], ["Forward lunge, left side."], ["Up next.", "Reverse lunge, left side."]], "Words for each part of a session")
+expect(SpokenCue.words(for: duetPlan.phases[2]) == ["Rest."], "A short rest has no time for the next name")
 let voiceFolder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("PetalStretch/Resources/Voice")
 var recorded = ["Get ready.", "Rest.", "Up next."] + SpokenCue.preview
 for name in Catalog.entries.map(\.pose.title) + [StretchStep().name] { recorded += [name + ".", name + ", left side.", name + ", right side."] }
