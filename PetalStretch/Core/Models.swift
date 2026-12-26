@@ -138,6 +138,9 @@ struct Preferences: Codable, Equatable {
     var beeps = true
     var countdown = true
     var voice = true
+    /// Missing until someone chooses. The recorded voice is used unless this is false.
+    var recordedVoice: Bool?
+    var usesRecordedVoice: Bool { recordedVoice != false }
     var englishVoiceID: String?
     var speechRate: Double?
     var haptics = false

@@ -13,8 +13,8 @@ final class SessionController: ObservableObject {
     private var timer: Timer?
     private var player: AVAudioPlayer?
     private var cue: AVAudioPlayer?
-    private var guideVoice: AVSpeechSynthesisVoice?
-    private let speech = AVSpeechSynthesizer()
+    private var iPhoneVoice: AVSpeechSynthesisVoice?
+    private let guide = GuideVoice()
     private var trackURL: URL?
     private var buildTask: Task<Void, Never>?
     private var renderTask: Task<URL, Error>?
@@ -57,7 +57,7 @@ final class SessionController: ObservableObject {
         guard !active else { isPresented = true; return }
         if let error = routine.validationError { message = error; return }
         self.store = store; prefs = store.data.preferences
-        guideVoice = prefs.voice ? EnglishVoice.selected(prefs.englishVoiceID, from: EnglishVoice.installed()) : nil
+        iPhoneVoice = prefs.voice ? EnglishVoice.selected(prefs.englishVoiceID, from: EnglishVoice.installed()) : nil
         result = nil; message = nil; lastPhaseID = nil; lastCountdown = nil; keptSeconds = 0; sessionID = UUID(); pausedByAudio = false
         fittedSeconds = fitted ? routine.totalSeconds : nil
         clock = SessionClock(plan: SessionPlan(routine: routine)); isPresented = true
@@ -118,7 +118,7 @@ final class SessionController: ObservableObject {
         announcePhase(force: true); updateNowPlaying(); scheduleBackgroundAlertsIfNeeded()
     }
     func pause() {
-        clock?.pause(); player?.pause(); speech.stopSpeaking(at: .immediate)
+        clock?.pause(); player?.pause(); guide.stop()
         UIApplication.shared.isIdleTimerDisabled = false
         NotificationService.shared.cancelSession(); updateNowPlaying(); keepProgress()
     }
@@ -135,7 +135,7 @@ final class SessionController: ObservableObject {
     func restartPhase() { if let phase { seek(phase.start) } }
     private func seek(_ time: TimeInterval) {
         clock?.seek(to: time); player?.currentTime = time
-        lastCountdown = nil; speech.stopSpeaking(at: .immediate)
+        lastCountdown = nil; guide.stop()
         if clock?.finished == true { finish(completed: true) }
         else { announcePhase(force: true); updateNowPlaying(); scheduleBackgroundAlertsIfNeeded() }
     }
@@ -158,20 +158,7 @@ final class SessionController: ObservableObject {
         guard clock?.isRunning == true else { return }
         if !isInBackground && changed && prefs.haptics { UINotificationFeedbackGenerator().notificationOccurred(.success) }
         if !prefs.ambient && !isInBackground && changed && prefs.beeps { playCue() }
-        if prefs.voice && !isInBackground, let guideVoice {
-            speech.stopSpeaking(at: .immediate)
-            let words: String
-            switch phase.kind {
-            case .prepare: words = "Get ready."
-            case .rest:
-                let next = phase.step?.name ?? "your next move"
-                let side = phase.side.map { ", \($0.lowercased()) side" } ?? ""
-                words = phase.seconds < 4 ? "Rest." : "Up next. \(next)\(side)."
-            case .hold:
-                words = phase.spokenTitle + "."
-            }
-            speech.speak(EnglishVoice.utterance(words, voice: guideVoice, rate: prefs.speechRate))
-        }
+        if prefs.voice && !isInBackground { guide.say(SpokenCue.words(for: phase), preferences: prefs, iPhoneVoice: iPhoneVoice) }
         updateNowPlaying()
     }
     private func playCue() {
@@ -200,7 +187,7 @@ final class SessionController: ObservableObject {
     func dismissResult() { result = nil; isPresented = false }
     private func cleanup() {
         buildTask?.cancel(); renderTask?.cancel(); timer?.invalidate(); timer = nil
-        player?.stop(); player = nil; cue?.stop(); speech.stopSpeaking(at: .immediate)
+        player?.stop(); player = nil; cue?.stop(); guide.stop()
         if let trackURL { try? FileManager.default.removeItem(at: trackURL); self.trackURL = nil }
         AppStore.keepUnfinished(nil)
         NotificationService.shared.cancelSession(); UIApplication.shared.isIdleTimerDisabled = false
@@ -212,7 +199,7 @@ final class SessionController: ObservableObject {
         // A session that ended while the app was away finishes without a late chime.
         if !background && isInBackground { clock?.sample(); if clock?.finished == true { finish(completed: true) } }
         isInBackground = background
-        if background { clock?.sample(); keepProgress(); speech.stopSpeaking(at: .immediate); scheduleBackgroundAlertsIfNeeded() }
+        if background { clock?.sample(); keepProgress(); guide.stop(); scheduleBackgroundAlertsIfNeeded() }
         else { NotificationService.shared.cancelSession(); tick(); updateNowPlaying() }
     }
     private func scheduleBackgroundAlertsIfNeeded() {
