@@ -1,4 +1,4 @@
-# Cygne Élégant · 2.5.1
+# Cygne Élégant · 2.6.0
 
 Open **START-HERE.html** for the illustrated update guide and side-order preview. The target and project are still called PetalStretch. The iPhone display name is **Cygne Élégant**. The project targets iOS 17 or later. No third-party dependencies are needed.
 
@@ -8,6 +8,7 @@ Keep your existing installation until you have checked your data. Save a JSON ba
 
 - **Petal Stretch to Cygne** — In Petal Stretch, choose **Settings → Export all routines** and save to Files. In Cygne Élégant use **Settings → Restore or import a file**, choose the file and confirm. Skip this if an in-place update already shows your routines. Import adds new copies.
 - **Cygne to Petal Stretch** — Use **Export for Petal Stretch** in Settings or on the routine’s menu. In Petal Stretch, choose **Settings → Import routines**. New poses appear as custom moves in Petal Stretch. Side groups become separate left/right steps in the original order where necessary. Large transfers must fit the older app’s limits of 100 steps per routine, 200 routines and 50 MB. Saved moves, history and preferences are excluded.
+- **Automatic backups** — Turn these on in **Settings** and pick a folder, such as one in iCloud Drive. A copy is saved there when you leave the app, once an hour at most, and the last seven days are kept. Restore one the same way as any backup.
 - **To a new iPhone** — Use **Settings → Back up everything**, then **Restore or import a file** on the new phone. The backup includes routines, moves, photos, the journal and settings. Restoring replaces the data in the app.
 - **Cygne to Cygne** — Use **Export routines & moves** to share a library. It does not include journal entries or preferences.
 

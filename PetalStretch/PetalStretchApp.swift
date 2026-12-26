@@ -13,6 +13,7 @@ struct PetalStretchApp: App {
         WindowGroup {
             Dressed(appearance: appearance) { RootView() }
                 .environmentObject(store).environmentObject(session)
+                .modifier(AutoBackups(worthKeeping: store.worthBackingUp && !session.active))
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .background { session.backgroundChanged(true); store.save() }
                     if phase == .active { session.backgroundChanged(false) }

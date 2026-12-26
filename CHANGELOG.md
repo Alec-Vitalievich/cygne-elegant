@@ -1,3 +1,7 @@
+# Cygne Élégant 2.6.0
+
+Backups that look after themselves. Turn on **Settings → Automatic backups** and pick a folder once, such as one in iCloud Drive. A copy of your routines, photos, journal and settings is saved there when you leave the app, and the last seven days are kept. The app tells you if it can’t reach the folder.
+
 # Cygne Élégant 2.5.1
 
 Fixes from deeper testing.

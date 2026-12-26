@@ -520,4 +520,5 @@ if let fixture = CommandLine.arguments.dropFirst().first {
     let importedFixture = try RoutineArchive.readTransfer(Data(contentsOf: URL(fileURLWithPath: fixture)))
     expect(importedFixture.routines.first?.totalSeconds == 22, "Read original Petal Stretch sample export")
 }
+BackupTests.run()
 print("PASS: \(checks) assertions covering timers, library, migration, exports, audio and the practice calendar.")

@@ -2,7 +2,7 @@
 
 # Cygne Élégant
 
-**iPhone · iOS 17+ · SwiftUI · v2.5.1**  
+**iPhone · iOS 17+ · SwiftUI · v2.6.0**  
 [Interactive preview](https://alec-vitalievich.github.io/cygne-elegant/) · [BariStore & updates](https://alec-vitalievich.github.io/cygne-elegant/#install) · [Download source ZIP](https://github.com/Alec-Vitalievich/cygne-elegant/archive/refs/heads/main.zip) · [Install](#install) · [User guide](GUIDE.md) · [Release notes](CHANGELOG.md)
 
 Build a stretching routine from illustrated moves, then let the timer cue the next hold, rest or side. Choose how long to stay in each position and how to order the two sides.
@@ -33,7 +33,7 @@ The illustrations are reminders. Follow the side labels and choose a comfortable
 
 ## Privacy and backups
 
-Routines and session history are stored locally. **Settings → Back up everything** saves your routines, photos, journal and settings to one file, ready to restore on another iPhone. **Export routines & moves** leaves out the journal and settings, so use it for sharing. Review exports before sharing them. Opening linked content can contact external services. When updating, keep the installed app, signing team and bundle ID.
+Routines and session history are stored locally. **Settings → Back up everything** saves your routines, photos, journal and settings to one file, ready to restore on another iPhone. **Settings → Automatic backups** saves the same file to a folder you choose when you leave the app, and keeps the last seven days. **Export routines & moves** leaves out the journal and settings, so use it for sharing. Review exports before sharing them. Opening linked content can contact external services. When updating, keep the installed app, signing team and bundle ID.
 
 ## Explore the project
 

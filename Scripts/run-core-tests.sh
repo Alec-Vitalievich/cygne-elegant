@@ -17,6 +17,8 @@ xcrun swiftc -swift-version 5 -target "$(uname -m)-apple-macosx13.0" \
   "$project_dir/PetalStretch/Core/PracticeCalendar.swift" \
   "$project_dir/PetalStretch/Core/AudioTrackRenderer.swift" \
   "$project_dir/PetalStretch/Core/PetalTransfer.swift" \
+  "$project_dir/PetalStretch/Core/BackupLog.swift" \
+  "$project_dir/Tests/BackupTests.swift" \
   "$project_dir/Tests/main.swift" \
   -o "$test_build_dir/PetalCoreTests"
 "$test_build_dir/PetalCoreTests" "$project_dir/Examples/Timer-Check.json"
