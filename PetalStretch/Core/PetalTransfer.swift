@@ -106,11 +106,13 @@ struct FullBackup: Codable {
     var format = FullBackup.currentFormat
     var version = 1
     var data: AppData
+    /// Flexibility photos by their identifier. Missing when there are none.
+    var photos: [String: Data]?
 }
 
 enum ImportedFile {
     case routines(RoutineArchive)
-    case backup(AppData)
+    case backup(FullBackup)
 
     static func read(_ bytes: Data) throws -> ImportedFile {
         struct Header: Decodable { var format: String?; var version: Int? }
@@ -122,8 +124,9 @@ enum ImportedFile {
             catch is DecodingError { throw unreadable }
         }
         guard header.version == 1 else { throw TransferError.issue("This backup was made by a newer version. Update Cygne Élégant before restoring it.") }
-        guard let backup = try? JSONDecoder().decode(FullBackup.self, from: bytes) else { throw unreadable }
-        return .backup(try backup.data.checked())
+        guard var backup = try? JSONDecoder().decode(FullBackup.self, from: bytes) else { throw unreadable }
+        backup.data = try backup.data.checked()
+        return .backup(backup)
     }
 }
 
@@ -142,6 +145,8 @@ extension AppData {
         }
         var copy = self
         copy.migrateToCurrentVersion()
+        copy.flexibility = flexibility?.cleaned()
+        if weeklyPlan != nil { copy.plan = cleanedPlan() }
         return copy
     }
 }

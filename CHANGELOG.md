@@ -1,3 +1,11 @@
+# Cygne Élégant 2.8.0
+
+See yourself getting more flexible, and plan your week.
+
+- **Progress → Your flexibility** keeps dated photos and measurements of your splits, folds, bridge or anything else you choose. See how far you’ve come since your first check-in, on a chart and with two photos side by side. Older photos are filed under the day they were taken.
+- **Plan your week** on the Routines page. Pick the routines you’d like on each day, start today’s from there and see it ticked off afterwards.
+- Both are included in your backups. Everything you’ve already saved stays as it is.
+
 # Cygne Élégant 2.7.0
 
 A new voice. Your sessions are now guided by a warm recorded voice, made with ElevenLabs, instead of the iPhone’s own. It says every move in Discover and which side you’re on, and works without internet.

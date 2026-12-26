@@ -236,7 +236,8 @@ var everything = notebook
 everything.history = original.history
 everything.preferences.weeklyGoal = 5
 let fullBytes = try JSONEncoder().encode(FullBackup(data: everything))
-if case .backup(let back) = try ImportedFile.read(fullBytes) {
+if case .backup(let file) = try ImportedFile.read(fullBytes) {
+    let back = file.data
     expect(back.routines == everything.routines && back.moves == everything.moves, "Full backup keeps routines and moves")
     expect(back.history.map(\.id) == original.history.map(\.id) && back.preferences == everything.preferences, "Full backup keeps the journal and settings")
 } else { expect(false, "Recognise a full backup") }
@@ -473,7 +474,8 @@ fittedRecord.fittedSeconds = 115
 let recovered = try JSONDecoder().decode(SessionRecord.self, from: JSONEncoder().encode(fittedRecord))
 expect(recovered.fittedSeconds == 115 && recovered.fittedText == "1m 55s version", "An unfinished fitted session keeps its length")
 let fittedBackup = AppData(routines: [routine], history: [fittedRecord, practice(origin, 60)])
-if case .backup(let back) = try ImportedFile.read(JSONEncoder().encode(FullBackup(data: fittedBackup))) {
+if case .backup(let file) = try ImportedFile.read(JSONEncoder().encode(FullBackup(data: fittedBackup))) {
+    let back = file.data
     expect(back.history.map(\.fittedSeconds) == [115, nil] && back.routines == [routine], "Full backup keeps the fitted length")
 } else { expect(false, "Recognise a backup with a fitted session") }
 let olderSave = """
@@ -536,4 +538,5 @@ if let fixture = CommandLine.arguments.dropFirst().first {
     expect(importedFixture.routines.first?.totalSeconds == 22, "Read original Petal Stretch sample export")
 }
 BackupTests.run()
-print("PASS: \(checks) assertions covering timers, library, migration, exports, audio and the practice calendar.")
+try FlexibilityTests.run()
+print("PASS: \(checks) assertions covering timers, library, migration, exports, audio, the practice calendar, flexibility and the weekly plan.")

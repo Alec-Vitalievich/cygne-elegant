@@ -1,4 +1,4 @@
-# Cygne Élégant · 2.7.0
+# Cygne Élégant · 2.8.0
 
 Open **START-HERE.html** for the illustrated update guide and side-order preview. The target and project are still called PetalStretch. The iPhone display name is **Cygne Élégant**. The project targets iOS 17 or later. No third-party dependencies are needed.
 
@@ -9,8 +9,8 @@ Keep your existing installation until you have checked your data. Save a JSON ba
 - **Petal Stretch to Cygne** — In Petal Stretch, choose **Settings → Export all routines** and save to Files. In Cygne Élégant use **Settings → Restore or import a file**, choose the file and confirm. Skip this if an in-place update already shows your routines. Import adds new copies.
 - **Cygne to Petal Stretch** — Use **Export for Petal Stretch** in Settings or on the routine’s menu. In Petal Stretch, choose **Settings → Import routines**. New poses appear as custom moves in Petal Stretch. Side groups become separate left/right steps in the original order where necessary. Large transfers must fit the older app’s limits of 100 steps per routine, 200 routines and 50 MB. Saved moves, history and preferences are excluded.
 - **Automatic backups** — Turn these on in **Settings** and pick a folder, such as one in iCloud Drive. A copy is saved there when you leave the app, once an hour at most, and the last seven days are kept. Restore one the same way as any backup.
-- **To a new iPhone** — Use **Settings → Back up everything**, then **Restore or import a file** on the new phone. The backup includes routines, moves, photos, the journal and settings. Restoring replaces the data in the app.
-- **Cygne to Cygne** — Use **Export routines & moves** to share a library. It does not include journal entries or preferences.
+- **To a new iPhone** — Use **Settings → Back up everything**, then **Restore or import a file** on the new phone. The backup includes routines, the weekly plan, moves, photos, flexibility check-ins, the journal and settings. Restoring replaces the data in the app.
+- **Cygne to Cygne** — Use **Export routines & moves** to share a library. It does not include journal entries, flexibility check-ins, the weekly plan or preferences.
 
 ## Fit my time
 
@@ -43,6 +43,21 @@ Open **Progress** and scroll to **Your journal**. The arrows move between months
 - A session belongs to the day it ended.
 
 When you look at an earlier month, the journal shows that month’s sessions. **Show all entries** brings back the rest.
+
+## Your flexibility
+
+Open **Progress** and find **Your flexibility**. Choose something to track, such as front splits, or name your own.
+
+- A check-in is a measurement, a photo or both, with a date and a note. Choose centimetres, inches or degrees when you start. The unit stays the same once you’ve added a measurement.
+- For splits and folds a smaller number is better, and 0 means flat. Turn on **Past zero** for an oversplit. For height, such as an arabesque, choose **A bigger number**.
+- Left and right can be kept apart. The next check-in suggests the side you measured longest ago.
+- When a photo says when it was taken, a new check-in uses that day. You can change it.
+- With two photos you can compare them side by side. Tap a date to choose another photo.
+- Photos are copied into the app at a smaller size, without their location. They are included in backups and never in routine exports.
+
+## Your weekly plan
+
+Tap **Plan your week** on the Routines page and add routines to the days you’d like. The plan repeats every week. A routine is ticked off when you’ve done at least 30 seconds of it on that day. Missed days aren’t marked. Changing the plan doesn’t change your weekly intention unless you ask it to.
 
 ## Voice and illustrations
 

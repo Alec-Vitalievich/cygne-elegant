@@ -11,7 +11,7 @@ struct SettingsView: View {
     @State private var exporting = false
     @State private var exportFile: SettingsExport?
     @State private var importing = false
-    @State private var restoring: AppData?
+    @State private var restoring: FullBackup?
     @State private var imported: [Routine] = []
     @State private var importedMoves: [StretchStep] = []
     @State private var confirmImport = false
@@ -50,9 +50,9 @@ struct SettingsView: View {
                     Button("Open iPhone notification settings") { if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) } }
                 } header: { Text("Make a little space") } footer: { Text("Changes to the reminder take effect straight away.") }
                 Section {
-                    Button { exportFile = .backup(BackupDocument(store.data)); exporting = true } label: { Label("Back up everything", systemImage: "externaldrive") }
+                    Button { exportFile = .backup(BackupDocument(store.data, photos: store.photos)); exporting = true } label: { Label("Back up everything", systemImage: "externaldrive") }
                     Button { importing = true } label: { Label("Restore or import a file", systemImage: "square.and.arrow.down") }
-                    Text("A backup holds your routines, moves, photos, journal and settings. Use it to move to a new iPhone. Restoring replaces what’s in the app now.").font(.caption).foregroundStyle(Petal.muted)
+                    Text("A backup holds your routines, weekly plan, moves, photos, flexibility check-ins, journal and settings. Use it to move to a new iPhone. Restoring replaces what’s in the app now.").font(.caption).foregroundStyle(Petal.muted)
                 } header: { Text("Backup") }
                 Section {
                     AutoBackupRows()
@@ -65,12 +65,12 @@ struct SettingsView: View {
                         catch { notice = error.localizedDescription }
                     } label: { Label("Export for Petal Stretch", systemImage: "arrow.up.doc") }
                     .disabled(store.data.routines.isEmpty)
-                    Text("Importing routines adds copies. Use the regular export to keep saved moves and illustrations. Petal Stretch receives routines only, with grouped sides as labelled steps and newer poses as custom moves. Neither format includes your journal or settings, so they’re safe to share.").font(.caption).foregroundStyle(Petal.muted)
+                    Text("Importing routines adds copies. Use the regular export to keep saved moves and illustrations. Petal Stretch receives routines only, with grouped sides as labelled steps and newer poses as custom moves. Neither format includes your journal, flexibility check-ins, plan or settings, so they’re safe to share.").font(.caption).foregroundStyle(Petal.muted)
                 } header: { Text("Share routines") }
                 BariStoreUpdates()
                 Section("About Cygne Élégant") {
                     Text("Made for gentle routines, personal timers and a little everyday consistency.")
-                    Text("Your routines, selected photos and journal are saved locally. Linked images load from their original websites, and web/video references open when tapped. No account is required. Export a copy before deleting the app or changing its bundle identifier.").font(.footnote).foregroundStyle(Petal.muted)
+                    Text("Your routines, selected photos, flexibility check-ins and journal are saved locally. Linked images load from their original websites, and web/video references open when tapped. No account is required. Export a copy before deleting the app or changing its bundle identifier.").font(.footnote).foregroundStyle(Petal.muted)
                     Link("General stretching guidance · NHS", destination: URL(string: "https://www.nhs.uk/live-well/exercise/how-to-stretch-after-exercising/")!)
                 }
                 Section { Button("Clear session history", role: .destructive) { clearHistory = true }.disabled(store.data.history.isEmpty) }
@@ -105,8 +105,8 @@ struct SettingsView: View {
                     imported = archive.routines
                     importedMoves = archive.savedMoves ?? []
                     confirmImport = true
-                case .backup(let data):
-                    restoring = data
+                case .backup(let backup):
+                    restoring = backup
                 }
             }
             catch { notice = "Could not import that file: \(error.localizedDescription)" }
@@ -115,18 +115,18 @@ struct SettingsView: View {
             Button("Import as new copies") { store.importRoutines(imported, moves: importedMoves); notice = "Added \(countText(imported.count, "routine")) and \(countText(importedMoves.count, "saved move"))."; imported = []; importedMoves = [] }
             Button("Cancel", role: .cancel) { imported = []; importedMoves = [] }
         } message: { Text("Your existing routines and journal will be kept.") }
-        .alert("Replace everything in the app?", isPresented: Binding(get: { restoring != nil }, set: { if !$0 { restoring = nil } }), presenting: restoring) { data in
-            Button("Replace", role: .destructive) { restore(data) }
+        .alert("Replace everything in the app?", isPresented: Binding(get: { restoring != nil }, set: { if !$0 { restoring = nil } }), presenting: restoring) { backup in
+            Button("Replace", role: .destructive) { restore(backup) }
             Button("Cancel", role: .cancel) {}
-        } message: { data in Text("The backup has \(countText(data.routines.count, "routine")) and \(data.history.count) journal \(data.history.count == 1 ? "entry" : "entries"). It replaces your current routines, moves, journal and settings.") }
+        } message: { backup in Text("The backup has \(countText(backup.data.routines.count, "routine")), \(backup.data.history.count) journal \(backup.data.history.count == 1 ? "entry" : "entries") and \(countText(backup.data.flex.entries.count, "flexibility check-in")). It replaces your current routines, plan, moves, check-ins, journal and settings.") }
         .confirmationDialog("Clear all session history?", isPresented: $clearHistory, titleVisibility: .visible) {
             Button("Clear history", role: .destructive) { store.data.history = []; store.save() }
-        } message: { Text("This removes your journal, streak and progress totals. Your routines stay saved.") }
+        } message: { Text("This removes your journal, streak and progress totals. Your routines and flexibility check-ins stay saved.") }
         .alert("Cygne Élégant", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) { Button("OK") { notice = nil } } message: { Text(notice ?? "") }
     }
-    private func restore(_ data: AppData) {
-        do { try store.restore(data) } catch { notice = error.localizedDescription; return }
-        let preferences = data.preferences
+    private func restore(_ backup: FullBackup) {
+        do { try store.restore(backup) } catch { notice = error.localizedDescription; return }
+        let preferences = backup.data.preferences
         reminderDate = Calendar.current.date(from: DateComponents(hour: preferences.reminderHour, minute: preferences.reminderMinute)) ?? Date()
         // Reminders belong to the phone, so set the restored one up again here.
         Task {

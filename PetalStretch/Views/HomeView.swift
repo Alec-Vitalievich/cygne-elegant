@@ -27,6 +27,7 @@ struct HomeView: View {
                             if store.streak > 0 { Text("·  \(store.streak) day streak") }
                         }.font(.footnote).foregroundStyle(Petal.muted)
                     }.frame(maxWidth: .infinity)
+                    WeekPlanCard()
                 }
                 HStack {
                     BalletHeading("My routines", 37).fixedSize(horizontal: false, vertical: true)
