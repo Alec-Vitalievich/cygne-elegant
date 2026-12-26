@@ -4,3 +4,5 @@ You may download, build and install this app for personal evaluation. No broader
 
 Bundled fonts retain their own licences.
 See [Ballet](PetalStretch/Resources/OFL.txt).
+
+The recorded voice was generated with ElevenLabs.

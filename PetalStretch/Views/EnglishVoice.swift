@@ -44,7 +44,7 @@ struct VoiceOptions: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.scenePhase) private var phase
     @State private var voices: [AVSpeechSynthesisVoice] = []
-    @State private var preview = AVSpeechSynthesizer()
+    @State private var preview = GuideVoice()
     private var selected: AVSpeechSynthesisVoice? {
         EnglishVoice.selected(store.data.preferences.englishVoiceID, from: voices)
     }
@@ -53,38 +53,42 @@ struct VoiceOptions: View {
             let id = store.data.preferences.englishVoiceID ?? ""
             return voices.contains { $0.identifier == id } ? id : ""
         }, set: { id in
-            preview.stopSpeaking(at: .immediate)
+            preview.stop()
             store.data.preferences.englishVoiceID = id.isEmpty ? nil : id
         })
     }
     var body: some View {
         Section {
-            Picker("English voice", selection: choice) {
+            Toggle("Recorded voice", isOn: Binding(get: { store.data.preferences.usesRecordedVoice }, set: { on in
+                preview.stop()
+                store.data.preferences.recordedVoice = on
+            }))
+            Picker(store.data.preferences.usesRecordedVoice ? "Voice for other names" : "English voice", selection: choice) {
                 Text("Automatic · Prefer Australia").tag("")
                 ForEach(voices, id: \.identifier) { voice in
                     Text(EnglishVoice.label(voice)).tag(voice.identifier)
                 }
             }.pickerStyle(.navigationLink)
-            if let voice = selected {
-                LabeledContent("Using", value: EnglishVoice.label(voice))
+            if let voice = selected { LabeledContent("Using", value: EnglishVoice.label(voice)) }
+            else { Text(store.data.preferences.usesRecordedVoice ? "Install an English voice to hear names that aren’t recorded." : "Install an English voice to hear spoken cues.") }
+            if store.data.preferences.usesRecordedVoice || selected != nil {
                 Slider(value: Binding(get: { store.data.preferences.speechRate ?? 0.45 },
                                       set: { store.data.preferences.speechRate = $0 }),
                        in: 0.36...0.54, step: 0.01) {
                     Text("Voice speed")
                 } minimumValueLabel: { Text("Slower") } maximumValueLabel: { Text("Faster") }
                 Button {
-                    preview.stopSpeaking(at: .immediate)
-                    preview.speak(EnglishVoice.utterance("Ready? Let’s begin. Forward fold lunge, left side.", voice: voice, rate: store.data.preferences.speechRate))
+                    preview.say(SpokenCue.preview, preferences: store.data.preferences, iPhoneVoice: selected)
                 } label: { Label("Preview voice", systemImage: "speaker.wave.2") }
-            } else { Text("Install an English voice to hear spoken cues.") }
+            }
         } header: { Text("Spoken cues") } footer: {
-            Text("Automatic prefers the highest quality Australian English voice installed. Download an Enhanced or Premium English voice in iPhone accessibility settings for a smoother sound. Changes apply to your next session.")
+            Text("The recorded voice says every move in Discover. Names you’ve written yourself use a voice from your iPhone, and Automatic prefers the highest quality Australian English voice installed. Download an Enhanced or Premium English voice in iPhone accessibility settings for a smoother sound. Changes apply to your next session.")
         }
         .onAppear { voices = EnglishVoice.installed() }
         .onChange(of: phase) { _, state in
             if state == .active { voices = EnglishVoice.installed() }
-            else { preview.stopSpeaking(at: .immediate) }
+            else { preview.stop() }
         }
-        .onDisappear { preview.stopSpeaking(at: .immediate) }
+        .onDisappear { preview.stop() }
     }
 }

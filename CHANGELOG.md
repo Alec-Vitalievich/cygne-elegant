@@ -1,3 +1,10 @@
+# Cygne Élégant 2.7.0
+
+A new voice. Your sessions are now guided by a warm recorded voice, made with ElevenLabs, instead of the iPhone’s own. It says every move in Discover and which side you’re on, and works without internet.
+
+- Names you’ve written yourself aren’t recorded, so your iPhone’s voice says those.
+- **Settings → Spoken cues** has a preview and a speed setting. Turn off **Recorded voice** there to go back to the iPhone’s voice.
+
 # Cygne Élégant 2.6.0
 
 Backups that look after themselves. Turn on **Settings → Automatic backups** and pick a folder once, such as one in iCloud Drive. A copy of your routines, photos, journal and settings is saved there when you leave the app, and the last seven days are kept. The app tells you if it can’t reach the folder.

@@ -18,12 +18,13 @@ def obj(key,body): objects.append(f'\t\t{uid(key)} = {{ {body} }};'); return uid
 def quote(text): return json.dumps(str(text))
 def refs(keys): return '(' + ', '.join(uid(k) for k in keys) + ',)'
 sources=sorted(APP.rglob('*.swift'))
-resources=[RES/'Ballet_48pt-Regular.ttf',RES/'OFL.txt',RES/'chime.wav',RES/'PrivacyInfo.xcprivacy',assets]
+resources=[RES/'Ballet_48pt-Regular.ttf',RES/'OFL.txt',RES/'chime.wav',RES/'Voice',RES/'PrivacyInfo.xcprivacy',assets]
 file_keys=[];source_keys=[];resource_keys=[]
 for path in sources+resources+[APP/'Info.plist']:
     rel=path.relative_to(APP).as_posix(); key='file:'+rel; file_keys.append(key)
     ext=path.suffix
-    kind={'.swift':'sourcecode.swift','.ttf':'file', '.txt':'text','.wav':'audio.wav','.xcprivacy':'text.xml','.xcassets':'folder.assetcatalog','.plist':'text.plist.xml'}[ext]
+    # A folder reference: every clip inside is copied, so new ones need no project change.
+    kind={'.swift':'sourcecode.swift','.ttf':'file', '.txt':'text','.wav':'audio.wav','.xcprivacy':'text.xml','.xcassets':'folder.assetcatalog','.plist':'text.plist.xml','':'folder'}[ext]
     obj(key,f'isa = PBXFileReference; lastKnownFileType = {kind}; path = {quote(rel)}; sourceTree = "<group>";')
     if path in sources+resources:
         build='build:'+rel; obj(build,f'isa = PBXBuildFile; fileRef = {uid(key)};')
@@ -37,9 +38,9 @@ obj('resources',f'isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; fi
 obj('frameworks','isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0;')
 target_settings={
  'ASSETCATALOG_COMPILER_APPICON_NAME':'AppIcon', 'CODE_SIGN_STYLE':'Automatic',
- 'CURRENT_PROJECT_VERSION':'13', 'DEVELOPMENT_TEAM':'', 'ENABLE_PREVIEWS':'YES',
+ 'CURRENT_PROJECT_VERSION':'14', 'DEVELOPMENT_TEAM':'', 'ENABLE_PREVIEWS':'YES',
  'GENERATE_INFOPLIST_FILE':'NO', 'INFOPLIST_FILE':'PetalStretch/Info.plist',
- 'IPHONEOS_DEPLOYMENT_TARGET':'17.0', 'MARKETING_VERSION':'2.6.0',
+ 'IPHONEOS_DEPLOYMENT_TARGET':'17.0', 'MARKETING_VERSION':'2.7.0',
  'PRODUCT_BUNDLE_IDENTIFIER':'com.personal.petalstretch', 'PRODUCT_NAME':'$(TARGET_NAME)',
  'SDKROOT':'iphoneos','SUPPORTED_PLATFORMS':'iphoneos iphonesimulator',
  'SUPPORTS_MACCATALYST':'NO','SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD':'NO',

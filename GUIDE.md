@@ -1,4 +1,4 @@
-# Cygne Élégant · 2.6.0
+# Cygne Élégant · 2.7.0
 
 Open **START-HERE.html** for the illustrated update guide and side-order preview. The target and project are still called PetalStretch. The iPhone display name is **Cygne Élégant**. The project targets iOS 17 or later. No third-party dependencies are needed.
 
@@ -46,7 +46,9 @@ When you look at an earlier month, the journal shows that month’s sessions. **
 
 ## Voice and illustrations
 
-Turn on **Speak stretch names on screen** under Settings. Choose an installed English voice and try **Preview voice**. Automatic favours Australian English and ranks Premium above Enhanced above Standard within a region. Speed changes apply to the next routine. If a preferred voice is missing the app picks another English voice.
+Turn on **Speak stretch names on screen** under Settings. A warm recorded voice says the moves in Discover. Try **Preview voice** and adjust the speed.
+
+Names you’ve written yourself aren’t recorded, so your iPhone says those. Choose its voice under **Voice for other names**, or turn off **Recorded voice** to use it for everything. Automatic favours Australian English and ranks Premium above Enhanced above Standard within a region. Speed changes apply to the next routine. If a preferred voice is missing the app picks another English voice.
 
 Discover contains all 47 illustrated moves. Forward fold lunge is the kneeling half split. Forward lunge remains its own move. Matching custom names receive illustrations on upgrade, while existing photos and image links still take priority. The drawings are visual cues for familiar movements. Use your teacher’s guidance for advanced variations.
 
