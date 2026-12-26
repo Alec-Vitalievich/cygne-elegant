@@ -14,6 +14,16 @@
       "localizedDescription": "Illustrated stretching routines, voice cues and a custom timer.",
       "versions": [
         {
+          "version": "2.7.0",
+          "buildVersion": "14",
+          "size": 9442657,
+          "sha256": "905ada4fd3cff8baf9ff58260ac4c7770dd6e860a5cb8012527634dbdd7431ea",
+          "minOSVersion": "17.0",
+          "downloadURL": "https://github.com/Alec-Vitalievich/cygne-elegant/releases/download/v2.7.0/CygneElegant.ipa",
+          "date": "2026-12-26T06:57:55Z",
+          "localizedDescription": "A new recorded voice guides your sessions, made with ElevenLabs (#8)"
+        },
+        {
           "version": "2.6.0",
           "buildVersion": "13",
           "size": 6289186,
