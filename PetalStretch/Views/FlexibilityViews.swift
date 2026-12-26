@@ -253,6 +253,8 @@ private struct FlexChartCard: View {
             .chartXAxis { AxisMarks(values: .automatic(desiredCount: 4)) }
             .chartYAxisLabel(track.unit.title)
             .frame(height: 200)
+            // Larger axis labels would leave no room for the lines.
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             .accessibilityLabel("\(track.name) over time, from \(countText(entries.count, "measurement"))")
         }.frame(maxWidth: .infinity, alignment: .leading).petalCard()
     }
@@ -421,7 +423,7 @@ struct FlexEntryEditor: View {
             .alert("Delete this check-in?", isPresented: $confirmDelete) {
                 Button("Delete", role: .destructive) { store.changeFlexibility { log in log.entries.removeAll { $0.id == entry.id } }; dismiss() }
                 Button("Cancel", role: .cancel) {}
-            } message: { Text("Its photo is deleted from the app too.") }
+            } message: { Text(entry.photo == nil ? "This can’t be undone." : "Its photo is deleted from the app too.") }
         }.tint(Petal.rose).interactiveDismissDisabled(changed)
     }
 

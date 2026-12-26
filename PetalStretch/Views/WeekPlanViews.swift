@@ -154,7 +154,12 @@ struct WeekPlanEditor: View {
                     ForEach(free) { routine in
                         Button(routine.name) { draft.append(PlannedSession(weekday: weekday, routineID: routine.id)) }
                     }
-                } label: { Label("Add a routine", systemImage: "plus") }
+                } label: {
+                    // The whole row opens the menu, not only the words.
+                    HStack(spacing: 16) { Image(systemName: "plus"); Text("Add a routine").multilineTextAlignment(.leading) }.padding(.vertical, 8)
+                        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading).contentShape(Rectangle())
+                }
+                    .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
                     .accessibilityLabel("Add a routine to \(dayName(weekday))")
             }
         }
