@@ -27,6 +27,18 @@ enum CueImageImporter {
         return jpeg
     }
 
+    /// When the camera took it. Screenshots and shared pictures often don’t say.
+    static func dateTaken(_ data: Data) -> Date? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let exif = properties[kCGImagePropertyExifDictionary] as? [CFString: Any],
+              let text = exif[kCGImagePropertyExifDateTimeOriginal] as? String else { return nil }
+        let format = DateFormatter()
+        format.locale = Locale(identifier: "en_US_POSIX")
+        format.dateFormat = "yyyy:MM:dd HH:mm:ss"
+        return format.date(from: text)
+    }
+
     static func download(_ url: URL) async throws -> Data {
         guard url.scheme?.lowercased() == "https" else { throw CueImageError.invalidImage }
         var request = URLRequest(url: url)

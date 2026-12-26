@@ -2,7 +2,7 @@
 
 # Cygne Élégant
 
-**iPhone · iOS 17+ · SwiftUI · v2.7.0**  
+**iPhone · iOS 17+ · SwiftUI · v2.8.0**  
 [Interactive preview](https://alec-vitalievich.github.io/cygne-elegant/) · [BariStore & updates](https://alec-vitalievich.github.io/cygne-elegant/#install) · [Download source ZIP](https://github.com/Alec-Vitalievich/cygne-elegant/archive/refs/heads/main.zip) · [Install](#install) · [User guide](GUIDE.md) · [Release notes](CHANGELOG.md)
 
 Build a stretching routine from illustrated moves, then let the timer cue the next hold, rest or side. Choose how long to stay in each position and how to order the two sides.
@@ -15,6 +15,8 @@ In **Discover**, select **Lunge duet** to create an editable copy. Preview one r
 - **Set the pace.** Choose preparation time, holds, transitions and rounds. Try the [22-second timer check](Examples/Timer-Check.json) to test the cues.
 - **Fit your time.** Pick the minutes you have and start a shorter or longer version. Your saved routine stays the same.
 - **See your practice days.** Browse a month at a time under **Progress** and tap a day for its sessions.
+- **Watch your flexibility.** Keep dated photos and measurements under **Progress** and compare then with now.
+- **Plan your week.** Choose routines for each day and start today’s from the **Routines** page.
 - **Record a session.** Keep a journal and export routines to share with a friend.
 
 The illustrations are reminders. Follow the side labels and choose a comfortable range of motion.
@@ -33,7 +35,7 @@ The illustrations are reminders. Follow the side labels and choose a comfortable
 
 ## Privacy and backups
 
-Routines and session history are stored locally. **Settings → Back up everything** saves your routines, photos, journal and settings to one file, ready to restore on another iPhone. **Settings → Automatic backups** saves the same file to a folder you choose when you leave the app, and keeps the last seven days. **Export routines & moves** leaves out the journal and settings, so use it for sharing. Review exports before sharing them. Opening linked content can contact external services. When updating, keep the installed app, signing team and bundle ID.
+Routines, session history and flexibility photos are stored locally. **Settings → Back up everything** saves your routines, weekly plan, photos, flexibility check-ins, journal and settings to one file, ready to restore on another iPhone. **Settings → Automatic backups** saves the same file to a folder you choose when you leave the app, and keeps the last seven days. **Export routines & moves** leaves out the journal, check-ins, plan and settings, so use it for sharing. Review exports before sharing them. Opening linked content can contact external services. When updating, keep the installed app, signing team and bundle ID.
 
 ## Explore the project
 

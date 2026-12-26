@@ -6,11 +6,13 @@ final class AppStore: ObservableObject {
     @Published var data: AppData
     @Published var errorMessage: String?
     private let fileURL: URL
+    let photos: PhotoShelf
     private var writesAllowed = true
 
     init() {
         let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("PetalStretch", isDirectory: true)
         fileURL = folder.appendingPathComponent("petal-data.json")
+        photos = PhotoShelf(folder: folder.appendingPathComponent("Flexibility", isDirectory: true))
         data = AppData(routines: Catalog.templates)
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -26,12 +28,12 @@ final class AppStore: ObservableObject {
         recoverSession()
         AutoBackup.shared.use(.init(title: "Cygne Elegant backup") { [weak self] in
             guard let self, self.writesAllowed else { throw CocoaError(.fileReadCorruptFile) }
-            let backup = FullBackup(data: self.data)
-            return { try backup.file(sorted: true) }
+            let backup = FullBackup(data: self.data), photos = self.photos
+            return { try backup.withPhotos(from: photos).file(sorted: true) }
         })
     }
     /// There is something to lose, and it could be read.
-    var worthBackingUp: Bool { writesAllowed && !data.history.isEmpty }
+    var worthBackingUp: Bool { writesAllowed && !(data.history.isEmpty && data.flex.entries.isEmpty) }
 
     // A session in progress is kept here, so practice time survives a crash or force quit.
     private static let unfinishedKey = "unfinishedSession"
@@ -44,7 +46,9 @@ final class AppStore: ObservableObject {
         Self.keepUnfinished(nil)
         if let record = try? JSONDecoder().decode(SessionRecord.self, from: bytes) { addRecord(record) }
     }
-    func restore(_ backup: AppData) throws {
+    func restore(_ backup: FullBackup) throws {
+        try backup.unpackPhotos(to: photos)
+        let earlier = data.flex.photoIDs
         if !writesAllowed {
             // Keep the file that couldn’t be opened, and start a new one from the backup.
             if FileManager.default.fileExists(atPath: fileURL.path) {
@@ -53,14 +57,14 @@ final class AppStore: ObservableObject {
             }
             writesAllowed = true
         }
-        data = backup
-        save()
+        data = backup.data
+        if save() { photos.remove(earlier.subtracting(data.flex.photoIDs)) }
     }
 
-    func save() {
-        guard writesAllowed else { errorMessage = "Saving is disabled to protect the existing data file. Close the app and resolve the file error before editing."; return }
-        do { try JSONEncoder().encode(data).write(to: fileURL, options: .atomic) }
-        catch { errorMessage = "Changes could not be saved: \(error.localizedDescription)" }
+    @discardableResult func save() -> Bool {
+        guard writesAllowed else { errorMessage = "Saving is disabled to protect the existing data file. Close the app and resolve the file error before editing."; return false }
+        do { try JSONEncoder().encode(data).write(to: fileURL, options: .atomic); return true }
+        catch { errorMessage = "Changes could not be saved: \(error.localizedDescription)"; return false }
     }
     func upsert(_ routine: Routine) {
         guard routine.validationError == nil else { errorMessage = routine.validationError; return }
@@ -68,7 +72,28 @@ final class AppStore: ObservableObject {
         else { data.routines.append(routine) }
         save()
     }
-    func delete(_ routine: Routine) { data.routines.removeAll { $0.id == routine.id }; save() }
+    func delete(_ routine: Routine) {
+        data.routines.removeAll { $0.id == routine.id }
+        if data.weeklyPlan != nil { data.plan = data.cleanedPlan() }
+        save()
+    }
+    func setPlan(_ plan: [PlannedSession]) { data.plan = plan; save() }
+    /// A new photo replaces the one the check-in had. Files are only deleted once nothing saved needs them.
+    func saveCheckIn(_ entry: FlexEntry, newPhoto: Data?) throws {
+        guard writesAllowed else { save(); return }
+        var entry = entry
+        if let newPhoto {
+            let id = UUID()
+            try photos.save(newPhoto, as: id)
+            entry.photo = id
+        }
+        changeFlexibility { $0.save(entry) }
+    }
+    func changeFlexibility(_ change: (inout FlexibilityLog) -> Void) {
+        let earlier = data.flex.photoIDs
+        change(&data.flex)
+        if save() { photos.remove(earlier.subtracting(data.flex.photoIDs)) }
+    }
     func favorite(_ id: UUID) {
         guard let i = data.routines.firstIndex(where: { $0.id == id }) else { return }
         data.routines[i].isFavorite.toggle(); save()
@@ -143,12 +168,13 @@ struct RoutineDocument: FileDocument {
 struct BackupDocument: FileDocument {
     static var readableContentTypes: [UTType] { [.json] }
     let backup: FullBackup
-    init(_ data: AppData) { backup = FullBackup(data: data) }
+    private var photos: PhotoShelf?
+    init(_ data: AppData, photos: PhotoShelf) { backup = FullBackup(data: data); self.photos = photos }
     init(configuration: ReadConfiguration) throws {
         backup = try JSONDecoder().decode(FullBackup.self, from: configuration.file.regularFileContents ?? Data())
     }
     func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
-        FileWrapper(regularFileWithContents: try backup.file())
+        FileWrapper(regularFileWithContents: try backup.withPhotos(from: photos).file())
     }
 }
 
@@ -157,7 +183,7 @@ extension FullBackup {
         let encoder = JSONEncoder()
         if sorted { encoder.outputFormatting = .sortedKeys }
         let bytes = try encoder.encode(self)
-        guard bytes.count <= FileLimit.backup else { throw TransferError.issue("This backup is over 250 MB. Remove some stretch photos and try again.") }
+        guard bytes.count <= FileLimit.backup else { throw TransferError.issue("This backup is over 250 MB. Remove some photos and try again.") }
         return bytes
     }
 }

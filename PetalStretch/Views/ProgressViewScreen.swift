@@ -46,6 +46,7 @@ struct ProgressViewScreen: View {
                         .chartYAxisLabel("Minutes").frame(height: 160)
                         .accessibilityLabel("Stretching time for the past seven days")
                 }.petalCard()
+                FlexibilityCard()
                 VStack(alignment: .leading, spacing: 14) {
                     Text("Little milestones").font(.headline)
                     milestone("Your first moment", detail: "One session of 30 seconds or more", achieved: meaningfulSessions >= 1)

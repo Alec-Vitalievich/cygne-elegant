@@ -164,6 +164,8 @@ struct SessionRecord: Identifiable, Codable {
     var note: String = ""
     // The length of the version started from Fit my time. Missing for other sessions and older entries.
     var fittedSeconds: Int?
+    // Missing on entries from before version 2.8.
+    var routineID: UUID?
     var fittedText: String? {
         guard let fittedSeconds, fittedSeconds > 0 else { return nil }
         return durationText(fittedSeconds) + " version"
@@ -178,6 +180,10 @@ struct AppData: Codable {
     var routines: [Routine]
     var history: [SessionRecord] = []
     var preferences = Preferences()
+
+    // Missing until someone uses them, and in data from before version 2.8.
+    var flexibility: FlexibilityLog?
+    var weeklyPlan: [PlannedSession]?
 
     var savedMoves: [StretchStep]?
     var moves: [StretchStep] { savedMoves ?? [] }
