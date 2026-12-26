@@ -3,7 +3,7 @@ import AVFoundation
 /// Says a session’s cues with the recorded voice. The iPhone’s voice says anything that isn’t recorded,
 /// such as a name you’ve written yourself, so one cue never mixes the two.
 @MainActor
-final class GuideVoice {
+final class GuideVoice: NSObject, AVAudioPlayerDelegate {
     private let speech = AVSpeechSynthesizer()
     private var players: [AVAudioPlayer] = []
 
@@ -32,14 +32,22 @@ final class GuideVoice {
             clip.enableRate = true
             clip.rate = Float(rate)
             clip.volume = 0.86
+            clip.delegate = self
             clip.prepareToPlay()
         }
         players = clips
-        var start = first.deviceCurrentTime + 0.05
-        for clip in clips {
-            guard clip.play(atTime: start) else { stop(); return false }
-            start += clip.duration / rate + 0.12
-        }
+        guard first.play() else { stop(); return false }
         return true
+    }
+
+    /// Each clip starts when the one before it ends. A start time set with play(atTime:) shifts when the speed isn’t 1.
+    nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        let ended = ObjectIdentifier(player)
+        Task { @MainActor in
+            // Anything stopped or replaced has already left the list.
+            guard let current = players.first, ObjectIdentifier(current) == ended else { return }
+            players.removeFirst()
+            players.first?.play()
+        }
     }
 }
