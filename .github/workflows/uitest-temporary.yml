@@ -1,0 +1,31 @@
+name: Temporary iPhone checks for 2.9
+on:
+  push:
+    branches: [claude/test-2.9]
+permissions:
+  contents: write
+concurrency:
+  group: temporary-iphone-checks
+  cancel-in-progress: true
+jobs:
+  iphone:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v6
+        with: {persist-credentials: false, ref: abd5a567915504f8d8fe3294e993441a1c74c85f, path: old}
+      - run: command -v xcodegen || brew install xcodegen
+      - run: bash Scripts/run-core-tests.sh
+      - run: bash UITest/run.sh
+      - name: Save the results on their own branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p out && cd out
+          find . -name '*.png' -exec sips -Z 1100 {} \; > /dev/null
+          git init -q -b results . && git add -A
+          git -c user.name=checks -c user.email=checks@users.noreply.github.com commit -qm "Temporary results"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}" results:claude/test-2.9-results
