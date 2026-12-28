@@ -51,6 +51,13 @@ struct PlayerView: View {
                             Button { session.toggle() } label: { Image(systemName: clock.isRunning ? "pause.fill" : "play.fill").font(.title).frame(width: 80, height: 80).foregroundStyle(.white).background(Petal.roseFill, in: Circle()) }.accessibilityLabel(clock.isRunning ? "Pause" : "Resume")
                             Button { session.skip() } label: { Image(systemName: "forward.end.fill").font(.title3).frame(width: 52, height: 52).background(Petal.surface, in: Circle()) }.accessibilityLabel("Skip interval")
                         }.foregroundStyle(Petal.rose)
+                        if session.canHoldLonger {
+                            Button { session.holdLonger() } label: {
+                                Label("Hold \(SessionController.longerBy) seconds longer", systemImage: "plus")
+                                    .font(.subheadline.weight(.semibold)).padding(.horizontal, 17).frame(minHeight: 44)
+                                    .background(Petal.blush, in: Capsule()).foregroundStyle(Petal.rose)
+                            }.buttonStyle(.plain)
+                        }
                         Button("Restart this interval") { session.restartPhase() }.font(.caption).padding(.vertical, 3)
                         VStack(spacing: 9) {
                             ProgressView(value: clock.elapsed, total: max(1, clock.plan.duration)).tint(Petal.rose)
@@ -89,7 +96,8 @@ struct PlayerView: View {
             }
         }
         .sheet(item: $visualCue) { cue in VisualCuePreview(cue: cue) }
-        .confirmationDialog("End this session?", isPresented: $confirmStop, titleVisibility: .visible) {
+        // An alert, because a dialog on newer iPhones leaves out its Keep stretching button.
+        .alert("End this session?", isPresented: $confirmStop) {
             Button("End & save time practised") { session.finish(completed: false) }
             Button("Keep stretching", role: .cancel) {}
         } message: { Text("Only time you actually spent on stretches will count.") }
@@ -122,10 +130,15 @@ struct SessionSummary: View {
                     }
                     TextField("A little note to future you…", text: $record.note, axis: .vertical).lineLimit(3...6).padding(15).background(Petal.surface, in: RoundedRectangle(cornerRadius: 16))
                 }.foregroundStyle(Petal.ink)
+                if record.counts { Text(weekText).font(.subheadline.weight(.medium)).foregroundStyle(Petal.rose).multilineTextAlignment(.center) }
                 Text(record.practicedSeconds > 0 ? "Your practice time is saved. Pauses, rests and skipped time are excluded." : "No stretch time recorded in this session.").font(.footnote).foregroundStyle(Petal.muted).multilineTextAlignment(.center)
                 Button("Save & finish") { store.updateRecord(record); onDone() }.buttonStyle(PetalButtonStyle())
             }.padding(25)
         }.background(Petal.background)
+    }
+    private var weekText: String {
+        let done = store.weeklySessions, goal = store.data.preferences.weeklyGoal
+        return done < goal ? "\(done) of \(countText(goal, "session")) this week" : "You’ve reached your weekly intention 🌸"
     }
     @ViewBuilder private var feelingButtons: some View {
         ForEach(["Relaxed", "Energised", "Same", "Uncomfortable"], id: \.self) { feeling in

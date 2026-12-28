@@ -85,4 +85,14 @@ enum Catalog {
             Routine(name: "Evening exhale", subtitle: "Slow down and settle in", symbol: "moon.stars", steps: steps([.catCow, .child, .figureFour, .butterfly], seconds: 30), restSeconds: 8)
         ]
     }()
+
+    /// Longer flows in Discover. New installations start with the templates only.
+    static let flows: [Routine] = [
+        Routine(name: "Toward front splits", subtitle: "Hips and hamstrings first. Best after a short warm-up.", symbol: "sparkles", emoji: "🌷", steps: steps([.legSwings, .lunge, .foldLunge, .reverseQuad, .hamstring, .frontSplits]), prepareSeconds: 10, restSeconds: 8),
+        Routine(name: "Toward middle splits", subtitle: "Open the inner thighs a little at a time. Best after a short warm-up.", symbol: "sparkles", emoji: "🌼", steps: steps([.hipRocks, .skandasana, .butterfly, .halfFrog, .pancake, .middleSplits], seconds: 40), prepareSeconds: 10, restSeconds: 10),
+        Routine(name: "A softer back", subtitle: "Slow, small movements for the whole spine", symbol: "leaf", emoji: "🌿", steps: steps([.catCow, .sphinx, .child, .puppy, .openBook, .supineTwist]), prepareSeconds: 10, restSeconds: 8),
+        Routine(name: "Swan arms", subtitle: "Shoulders, wrists and a long side reach", symbol: "sparkles", emoji: "🕊️", steps: steps([.shoulder, .triceps, .seatedSide, .wrist, .reach, .swanArms], seconds: 20), restSeconds: 5),
+        Routine(name: "Before bed", subtitle: "Lying down, with nothing to hurry for", symbol: "moon.stars", emoji: "🌙", steps: steps([.kneeChest, .figureFour, .supineTwist, .reclinedButterfly], seconds: 45), prepareSeconds: 10, restSeconds: 10)
+    ]
+    static let starters = templates + flows
 }

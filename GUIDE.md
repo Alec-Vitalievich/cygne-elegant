@@ -1,4 +1,4 @@
-# Cygne Élégant · 2.8.0
+# Cygne Élégant · 2.9.0
 
 Open **START-HERE.html** for the illustrated update guide and side-order preview. The target and project are still called PetalStretch. The iPhone display name is **Cygne Élégant**. The project targets iOS 17 or later. No third-party dependencies are needed.
 
@@ -11,6 +11,10 @@ Keep your existing installation until you have checked your data. Save a JSON ba
 - **Automatic backups** — Turn these on in **Settings** and pick a folder, such as one in iCloud Drive. A copy is saved there when you leave the app, once an hour at most, and the last seven days are kept. Restore one the same way as any backup.
 - **To a new iPhone** — Use **Settings → Back up everything**, then **Restore or import a file** on the new phone. The backup includes routines, the weekly plan, moves, photos, flexibility check-ins, the journal and settings. Restoring replaces the data in the app.
 - **Cygne to Cygne** — Use **Export routines & moves** to share a library. It does not include journal entries, flexibility check-ins, the weekly plan or preferences.
+
+## During a session
+
+Tap **Hold 15 seconds longer** to stay in the stretch you’re in. Everything after it moves along. The extra time counts as practice, and your saved routine doesn’t change. A hold can reach 15 minutes and a session two hours. With **Background tone** on, the button isn’t there, because the cues are already part of the audio.
 
 ## Fit my time
 
@@ -59,6 +63,8 @@ Open **Progress** and find **Your flexibility**. Choose something to track, such
 
 Tap **Plan your week** on the Routines page and add routines to the days you’d like. The plan repeats every week. A routine is ticked off when you’ve done at least 30 seconds of it on that day. Missed days aren’t marked. Changing the plan doesn’t change your weekly intention unless you ask it to.
 
+With the daily reminder on, **Settings → Only on days I’ve planned** keeps it to those days and names the routines. It still comes if you’ve already done them that day. Without a plan it comes every day.
+
 ## Voice and illustrations
 
 Turn on **Speak stretch names on screen** under Settings. A warm recorded voice says the moves in Discover. Try **Preview voice** and adjust the speed.
@@ -70,7 +76,7 @@ Discover contains all 47 illustrated moves. Forward fold lunge is the kneeling h
 ## Using the update
 
 - In **Edit routine → Side order**, choose **By side**. Turn on **Repeat on both sides** for each move in the group. A single hold ends a group. Use **Preview one round** to check the order. **By move** remains the default for existing routines.
-- Find **Lunge duet** under **Discover**. Selecting a starter flow creates an editable copy. Existing installations keep their own home screen routines.
+- Find **Lunge duet** under **Discover**. **Try it now** plays a starter flow once. **Add to my routines** creates an editable copy. Existing installations keep their own home screen routines.
 - Use **Discover → My moves → New move** or enable **Save a copy to My moves** in stretch details. Tap **Done** to store a copy even if you later cancel the routine. Use **My moves & illustrations** to add copies to any routine. Edit saved moves in Discover or swipe left to remove them. Existing copies are independent.
 - Choose **Routine icon → Emoji** or **Symbols**. Enter up to three characters or use the grid. New routines start with a swan.
 - Large routine cards show the first move. A saved photo takes priority over a linked image, then the bundled sketch. Custom moves without an image use ballet slippers. Sketches are visual reminders. Use the written side labels for timing.

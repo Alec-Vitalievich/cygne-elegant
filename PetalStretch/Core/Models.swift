@@ -112,6 +112,12 @@ struct Routine: Identifiable, Codable, Equatable {
         copy.steps = steps.map { var step = $0; step.id = UUID(); return step }
         return copy
     }
+    /// A copy of a starter flow. It keeps its name unless one of these already has it.
+    func adopted(beside routines: [Routine]) -> Routine {
+        var copy = duplicated()
+        if !routines.contains(where: { $0.name.lowercased() == name.lowercased() }) { copy.name = name }
+        return copy
+    }
     var validationError: String? {
         if name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "Give your routine a name." }
         if name.count > 100 || subtitle.count > 300 { return "Please shorten the routine name or description." }
@@ -150,6 +156,8 @@ struct Preferences: Codable, Equatable {
     var reminderEnabled = false
     var reminderHour = 19
     var reminderMinute = 0
+    /// Missing until someone chooses. The reminder comes every day unless this is true.
+    var remindOnPlannedDays: Bool?
 }
 
 struct SessionRecord: Identifiable, Codable {

@@ -6,10 +6,14 @@ struct LibraryView: View {
     @State private var search = ""
     @State private var area: BodyArea?
     @State private var selected: CatalogEntry?
-    @State private var template: Routine?
     private var entries: [CatalogEntry] {
         Catalog.entries.filter { entry in
             (area == nil || area == entry.area) && (search.isEmpty || entry.pose.title.localizedCaseInsensitiveContains(search) || entry.aliases.contains { $0.localizedCaseInsensitiveContains(search) })
+        }
+    }
+    private var starters: [Routine] {
+        Catalog.starters.filter { flow in
+            search.isEmpty || flow.name.localizedCaseInsensitiveContains(search) || flow.steps.contains { $0.name.localizedCaseInsensitiveContains(search) }
         }
     }
     var body: some View {
@@ -26,6 +30,10 @@ struct LibraryView: View {
                         Image(systemName: "chevron.right").font(.caption)
                     }.petalCard()
                 }.buttonStyle(.plain)
+                if !starters.isEmpty {
+                    SectionTitle(title: "A place to start", subtitle: "Try a flow now, or add it and adjust every detail.")
+                    StarterRow(flows: starters)
+                }
                 SectionTitle(title: "Stretch library", subtitle: "Choose an illustration to see its cues.")
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack {
@@ -45,17 +53,11 @@ struct LibraryView: View {
                     }
                 }
                 if entries.isEmpty { ContentUnavailableView.search(text: search) }
-                SectionTitle(title: "A place to start", subtitle: "Add a starter flow and adjust every detail.")
-                ForEach(Catalog.templates) { routine in
-                    Button { template = routine.duplicated() } label: { RoutineCard(routine: routine) }.buttonStyle(.plain)
-                }
-                Text("Starter flows are editable examples. Choose movements you already know are comfortable for you; they are not an individual exercise prescription.").font(.footnote).foregroundStyle(Petal.muted)
             }.padding(22)
         }.background(Petal.background)
             .navigationTitle("Discover").navigationBarTitleDisplayMode(.inline)
             .searchable(text: $search, prompt: "Shoulders, butterfly, calf…")
             .sheet(item: $selected) { entry in CatalogDetail(entry: entry) }
-            .sheet(item: $template) { routine in RoutineEditor(routine: routine) }
     }
     private func filterButton(_ text: String, value: BodyArea?) -> some View {
         Button { area = value } label: { Text(text).font(.caption.weight(.semibold)).padding(.horizontal, 15).padding(.vertical, 10).background(area == value ? Petal.roseFill : Petal.surface, in: Capsule()).foregroundStyle(area == value ? .white : Petal.muted) }.buttonStyle(.plain).accessibilityAddTraits(area == value ? .isSelected : [])

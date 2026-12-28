@@ -132,6 +132,14 @@ final class SessionController: ObservableObject {
         let target = clock.elapsed - phase.start > 3 ? phase.start : (clock.plan.phases.first { $0.id == phase.id - 1 }?.start ?? 0)
         seek(target)
     }
+    static let longerBy = 15
+    /// The background tone is one recording with its cues already in place, so its holds can’t change.
+    var canHoldLonger: Bool { phase?.kind == .hold && player == nil }
+    func holdLonger() {
+        guard canHoldLonger, clock?.holdLonger(by: Self.longerBy) == true else { return }
+        lastCountdown = nil
+        scheduleBackgroundAlertsIfNeeded()
+    }
     func restartPhase() { if let phase { seek(phase.start) } }
     private func seek(_ time: TimeInterval) {
         clock?.seek(to: time); player?.currentTime = time

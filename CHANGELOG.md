@@ -1,3 +1,13 @@
+# Cygne Élégant 2.9.0
+
+More flows to try, and more say while you stretch.
+
+- **Hold 15 seconds longer** in the player, whenever a stretch feels good. Tap again for more. The rest of the session moves along with it.
+- Five new flows in **Discover**: Toward front splits, Toward middle splits, A softer back, Swan arms and Before bed. Starter flows are now at the top, and **Try it now** starts one without adding it to your routines.
+- **Settings → Only on days I’ve planned** makes your reminder follow your weekly plan and say what you chose for that day.
+- Each routine shows how often you’ve done it and when you last did. The summary after a session shows your week so far.
+- **Keep stretching** is back in the question about ending a session on newer iPhones.
+
 # Cygne Élégant 2.8.0
 
 See yourself getting more flexible, and plan your week.
