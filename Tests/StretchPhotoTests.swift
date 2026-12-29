@@ -68,6 +68,28 @@ enum StretchPhotoTests {
         var unread = try JSONDecoder().decode(AppData.self, from: saved).checked()
         unread.loadPhotos(from: shelf)
         expect(unread.missesPhotos && unread.stored().photoFiles == data.photoFiles && !unread.hasUnfiledPhotos(on: shelf), "A missing photo isn't forgotten")
+        expect((try? FullBackup(data: unread).automaticFile(from: shelf)) == nil, "Unreadable stretch files cannot replace a good backup")
+        let flex = PhotoShelf(folder: folder.appendingPathComponent("Checkins"))
+        var incoming = back
+        let track = FlexTrack(name: "Split"), key = UUID()
+        incoming.data.flex.save(track)
+        incoming.data.flex.save(FlexEntry(trackID: track.id, photo: key))
+        try flex.save(sea, as: key)
+        incoming.photos = [key.uuidString: sky]
+        let before = files()
+        do {
+            try incoming.restore(to: flex, stretches: shelf) { _ in throw CocoaError(.fileWriteOutOfSpace) }
+            expect(false, "A failed journal write must throw")
+        } catch {}
+        expect(files() == before && flex.read(key) == sea, "A failed restore leaves both shelves intact")
+        try incoming.restore(to: flex, stretches: shelf) { candidate in
+            var loaded = candidate.stored()
+            loaded.loadPhotos(from: shelf)
+            expect(loaded.routines[0].steps[0].photoData == sea && loaded.moves[0].photoData == sky, "The new journal reloads stretch and saved move photos")
+            expect(loaded.flex.entries.first?.photo.flatMap(flex.read) == sky, "A changed check-in uses its own photo")
+            let bytes = try FullBackup(data: loaded).automaticFile(from: flex)
+            expect(!String(decoding: bytes, as: UTF8.self).contains("photoFile"), "Automatic copies carry photo bytes without local references")
+        }
         // If a photo can’t be written, nothing half done is left.
         try Data().write(to: folder.deletingLastPathComponent().appendingPathComponent(folder.lastPathComponent + "-file"))
         let blocked = PhotoShelf(folder: folder.deletingLastPathComponent().appendingPathComponent(folder.lastPathComponent + "-file"))

@@ -173,18 +173,60 @@ extension FullBackup {
         copy.photos = found.isEmpty ? nil : found
         return copy
     }
-    /// Puts the backup’s photos on the shelf. If one can’t be saved, the new ones are taken off again.
-    func unpackPhotos(to shelf: PhotoShelf) throws {
+    var missingPhotoCount: Int {
+        data.flex.photoIDs.filter { photos?[$0.uuidString]?.isEmpty != false }.count
+    }
+
+    /// Stage only referenced images. A failed save must leave the existing files intact,
+    /// even when the backup uses the same photo identifiers as the current installation.
+    func restore(to shelf: PhotoShelf, commit: (AppData) throws -> Void) throws {
+        var candidate = try data.checked()
         var added: [UUID] = []
+        var replacements: [UUID: UUID] = [:]
         do {
-            for (name, bytes) in photos ?? [:] {
-                guard let id = UUID(uuidString: name) else { continue }
-                if !FileManager.default.fileExists(atPath: shelf.url(id).path) { added.append(id) }
-                try shelf.save(bytes, as: id)
+            for id in candidate.flex.photoIDs {
+                guard let bytes = photos?[id.uuidString], !bytes.isEmpty else { continue }
+                var target = id
+                if FileManager.default.fileExists(atPath: shelf.url(id).path) {
+                    if shelf.read(id) == bytes { continue }
+                    target = UUID()
+                    replacements[id] = target
+                }
+                try shelf.save(bytes, as: target)
+                added.append(target)
             }
+            if var log = candidate.flexibility, !replacements.isEmpty {
+                for index in log.entries.indices {
+                    if let old = log.entries[index].photo, let new = replacements[old] {
+                        log.entries[index].photo = new
+                    }
+                }
+                candidate.flexibility = log
+            }
+            try commit(candidate)
         } catch {
             shelf.remove(added)
             throw error
         }
+    }
+
+    func file(sorted: Bool = false) throws -> Data {
+        let encoder = JSONEncoder()
+        if sorted { encoder.outputFormatting = .sortedKeys }
+        let bytes = try encoder.encode(self)
+        guard bytes.count <= FileLimit.backup else { throw TransferError.issue("This backup is over 250 MB. Remove some photos and try again.") }
+        return bytes
+    }
+
+    func automaticFile(from shelf: PhotoShelf) throws -> Data {
+        guard !data.missesPhotos else {
+            throw TransferError.issue("A stretch photo could not be read. Your previous backup has been kept.")
+        }
+        var backup = withPhotos(from: shelf)
+        backup.data = data.withoutPhotoFiles()
+        guard backup.missingPhotoCount == 0 else {
+            throw TransferError.issue("A check-in photo could not be read. Your previous backup has been kept. Check your photos in Progress and try again.")
+        }
+        return try backup.file(sorted: true)
     }
 }

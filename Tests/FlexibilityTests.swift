@@ -54,12 +54,33 @@ enum FlexibilityTests {
         let bytes = try JSONEncoder().encode(FullBackup(data: data).withPhotos(from: shelf))
         guard case .backup(let back) = try ImportedFile.read(bytes) else { preconditionFailure("Recognise the backup") }
         check(back.data.flex.entries.count == 4 && back.data.plan == data.plan && back.photos?.count == 2, "One missing photo doesn’t stop a backup")
-        try back.unpackPhotos(to: phone)
+        try back.restore(to: phone) { _ in }
         check(phone.read(photo) == Data([1, 2]) && phone.read(later) == Data([3]) && phone.read(other) == nil, "Photos arrive on the other phone")
         var sneaky = back
         sneaky.photos = ["../../escape": Data([9])]
-        try sneaky.unpackPhotos(to: phone)
+        try sneaky.restore(to: phone) { _ in }
         check(try FileManager.default.contentsOfDirectory(atPath: phone.folder.path).count == 2, "Other names are ignored")
+        check(back.missingPhotoCount == 1, "Warn before restoring an incomplete manual backup")
+        check((try? back.automaticFile(from: shelf)) == nil, "Missing media cannot replace a good automatic copy")
+        try shelf.save(Data([4]), as: other)
+        let full = try back.automaticFile(from: shelf)
+        check(try back.automaticFile(from: shelf) == full, "Stable automatic snapshot")
+        guard case .backup(var incoming) = try ImportedFile.read(full) else { preconditionFailure("Full backup") }
+        incoming.photos?[photo.uuidString] = Data([99])
+        incoming.photos?[UUID().uuidString] = Data([5])
+        var rejected = false
+        do {
+            try incoming.restore(to: phone) { _ in throw CocoaError(.fileWriteOutOfSpace) }
+        } catch { rejected = true }
+        check(rejected && phone.read(photo) == Data([1, 2]), "A failed commit cannot replace a live photo")
+        check(try FileManager.default.contentsOfDirectory(atPath: phone.folder.path).count == 2, "Staged files roll back")
+        try incoming.restore(to: phone) { candidate in
+            let entry = candidate.flex.entries.first { $0.date == start }
+            check(entry?.photo.flatMap(phone.read) == Data([99]), "The new record points to the incoming photo")
+            check(phone.read(photo) == Data([1, 2]), "The old photo survives until commit")
+            check(candidate.plan == data.plan && candidate.flex.entries.count == 4, "Plan and check-ins restored")
+        }
+        check(try FileManager.default.contentsOfDirectory(atPath: phone.folder.path).count == 4, "Ignore unrelated photos and reuse identical ones")
         phone.remove([photo])
         check(phone.read(photo) == nil && phone.read(later) != nil, "Removes one photo")
         log.remove(track: splits.id)

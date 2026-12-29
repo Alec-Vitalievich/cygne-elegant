@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 @MainActor
 struct SettingsView: View {
     @EnvironmentObject private var store: AppStore
+    @EnvironmentObject private var session: SessionController
     @AppStorage(Appearance.setting) private var appearance = Appearance.light
     @State private var reminderDate = Date()
     @State private var reminderTask: Task<Void, Never>?
@@ -107,6 +108,7 @@ struct SettingsView: View {
                     importedMoves = archive.savedMoves ?? []
                     confirmImport = true
                 case .backup(let backup):
+                    guard !session.active else { notice = "Finish your current session before restoring a backup."; return }
                     restoring = backup
                 }
             }
@@ -119,7 +121,11 @@ struct SettingsView: View {
         .alert("Replace everything in the app?", isPresented: Binding(get: { restoring != nil }, set: { if !$0 { restoring = nil } }), presenting: restoring) { backup in
             Button("Replace", role: .destructive) { restore(backup) }
             Button("Cancel", role: .cancel) {}
-        } message: { backup in Text("The backup has \(countText(backup.data.routines.count, "routine")), \(backup.data.history.count) journal \(backup.data.history.count == 1 ? "entry" : "entries") and \(countText(backup.data.flex.entries.count, "flexibility check-in")). It replaces your current routines, plan, moves, check-ins, journal and settings.") }
+        } message: { backup in
+            let missing = backup.missingPhotoCount
+            let warning = missing > 0 ? " This file is missing \(countText(missing, "check-in photo"))." : ""
+            Text("The backup has \(countText(backup.data.routines.count, "routine")), \(backup.data.history.count) journal \(backup.data.history.count == 1 ? "entry" : "entries") and \(countText(backup.data.flex.entries.count, "flexibility check-in")).\(warning) It replaces your current routines, plan, moves, check-ins, journal and settings.")
+        }
         .confirmationDialog("Clear all session history?", isPresented: $clearHistory, titleVisibility: .visible) {
             Button("Clear history", role: .destructive) { store.data.history = []; store.save() }
         } message: { Text("This removes your journal, streak and progress totals. Your routines and flexibility check-ins stay saved.") }

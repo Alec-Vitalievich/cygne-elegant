@@ -1,3 +1,9 @@
+# Cygne Élégant 2.10.1
+
+- Backups protect files you edited in Files and check for missing photos. A failed restore keeps your current journal and both kinds of photos intact.
+- A late tap on **Hold 15 seconds longer** no longer extends the next stretch. Short transitions use shorter spoken cues.
+- Routine summaries, weekly plans, reminders and longer-hold suggestions now agree when two routines share a name.
+
 # Cygne Élégant 2.10.0
 
 Room to grow, and a reminder that knows when you’re done.
