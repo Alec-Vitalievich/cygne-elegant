@@ -31,7 +31,8 @@ final class SessionController: ObservableObject {
     private var commands: [(MPRemoteCommand, Any)] = []
     var active: Bool { preparing || clock != nil }
     var phase: SessionPhase? { clock?.phase }
-    var remaining: Int { guard let clock, let phase = clock.phase else { return 0 }; return max(0, Int(ceil(phase.end - clock.elapsed))) }
+    var remaining: Int { clock.map(Self.secondsLeft) ?? 0 }
+    private static func secondsLeft(_ clock: SessionClock) -> Int { clock.phase.map { max(0, Int(ceil($0.end - clock.elapsed))) } ?? 0 }
     var totalRemaining: Int { guard let clock else { return 0 }; return max(0, Int(ceil(clock.plan.duration - clock.elapsed))) }
     var nextHold: SessionPhase? {
         guard let clock, let phase = clock.phase else { return nil }
@@ -128,6 +129,7 @@ final class SessionController: ObservableObject {
         guard let phase else { return }; seek(phase.end)
     }
     func previous() {
+        clock?.sample()
         guard let clock, let phase else { return }
         let target = clock.elapsed - phase.start > 3 ? phase.start : (clock.plan.phases.first { $0.id == phase.id - 1 }?.start ?? 0)
         seek(target)
@@ -148,7 +150,10 @@ final class SessionController: ObservableObject {
         else { announcePhase(force: true); updateNowPlaying(); scheduleBackgroundAlertsIfNeeded() }
     }
     func tick() {
-        clock?.sample()
+        guard var sampled = clock else { return }
+        sampled.sample()
+        // The page shows whole seconds. Drawing it only when one passes leaves the app free to answer taps.
+        if sampled.finished || sampled.phase?.id != phase?.id || Self.secondsLeft(sampled) != remaining { clock = sampled }
         // Pausing or leaving the app can also reach the end, so check this before isRunning.
         if clock?.finished == true { finish(completed: true); return }
         guard clock?.isRunning == true else { return }
