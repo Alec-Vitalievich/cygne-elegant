@@ -143,6 +143,15 @@ extension AppData {
               moves.allSatisfy({ Routine(steps: [$0]).validationError == nil }) else {
             throw TransferError.issue("The saved moves could not be validated.")
         }
+        var total = 0
+        var recordIDs = Set<UUID>()
+        for record in history {
+            let sum = total.addingReportingOverflow(record.practicedSeconds)
+            guard !sum.overflow, record.practicedSeconds >= 0, recordIDs.insert(record.id).inserted else {
+                throw TransferError.issue("The saved journal has invalid times or repeated entries.")
+            }
+            total = sum.partialValue
+        }
         var copy = self
         copy.migrateToCurrentVersion()
         copy.flexibility = flexibility?.cleaned()

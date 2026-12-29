@@ -37,6 +37,8 @@ struct ProgressViewScreen: View {
                 VStack(alignment: .leading, spacing: 15) {
                     HStack { Text("Your weekly intention").font(.headline); Spacer(); Text("\(store.weeklySessions)/\(store.data.preferences.weeklyGoal)").foregroundStyle(Petal.rose) }
                     ProgressView(value: Double(min(store.weeklySessions, store.data.preferences.weeklyGoal)), total: Double(max(1, store.data.preferences.weeklyGoal))).tint(Petal.rose)
+                        .accessibilityLabel("Weekly intention")
+                        .accessibilityValue("\(store.weeklySessions) of \(store.data.preferences.weeklyGoal) sessions")
                     Text("A session counts toward your goal after 30 seconds of actual stretching.").font(.caption).foregroundStyle(Petal.muted)
                 }.petalCard()
                 VStack(alignment: .leading, spacing: 18) {

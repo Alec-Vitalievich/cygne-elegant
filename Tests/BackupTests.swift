@@ -9,7 +9,7 @@ enum BackupTests {
         let hour = 3600.0, day = 86400.0
         let noon = calendar.date(from: DateComponents(year: 2026, month: 12, day: 26, hour: 12))!
         func name(_ log: BackupLog, _ date: Date, _ taken: Set<String> = []) -> String {
-            log.fileName("Copy", at: date, calendar: calendar) { taken.contains($0) }
+            log.newFileName("Copy", at: date, calendar: calendar) { taken.contains($0) }
         }
 
         var log = BackupLog()
@@ -20,7 +20,20 @@ enum BackupTests {
         check(name(log, noon) == "Copy 2026-12-26.json", "Dated name")
         check(name(log, noon, ["Copy 2026-12-26.json"]) == "Copy 2026-12-26 (2).json", "Another device’s file is left alone")
         log.saved("Copy 2026-12-26.json", contents: "a", at: noon)
-        check(name(log, noon + hour, ["Copy 2026-12-26.json"]) == "Copy 2026-12-26.json", "Same file through the day")
+        func action(_ next: String, _ disk: String?, _ date: Date) -> BackupLog.Action {
+            log.action(for: next, onDisk: disk, at: date, calendar: calendar)
+        }
+        check(action("b", "a", noon + hour) == .replace, "Update our own daily copy")
+        check(action("a", "a", noon + day) == .unchanged, "Skip only a verified identical copy")
+        check(action("b", "a", noon + day) == .create, "Keep yesterday’s file")
+        check(action("a", nil, noon) == .create, "Replace a missing copy with a fresh file")
+        check(action("a", "foreign", noon) == .create && action("b", "foreign", noon) == .create,
+              "A damaged or replaced file is neither current nor safe to overwrite")
+        check(name(log, noon, ["Copy 2026-12-26.json"]) == "Copy 2026-12-26 (2).json", "Keep the other file")
+        log.copies[0].contents = nil // A log from 2.8
+        var upgraded = try! JSONDecoder().decode(BackupLog.self, from: JSONEncoder().encode(log))
+        upgraded.saved("Tomorrow.json", contents: "b", at: noon + day)
+        check(upgraded.copies.map(\.contents) == ["a", "b"], "Remember which copies are safe to prune")
         check(name(log, noon + day) == "Copy 2026-12-27.json", "New file the next day")
         check(!log.isDue(at: noon + 60, every: hour) && log.isDue(at: noon + hour, every: hour), "Waits between copies")
         check(log.isDue(at: noon - day, every: hour), "A clock set back doesn’t stop backups")

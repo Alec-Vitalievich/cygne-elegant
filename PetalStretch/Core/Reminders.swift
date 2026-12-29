@@ -8,6 +8,11 @@ struct Reminder: Equatable {
     var minute: Int
     var words: String
     var id: String { "petal.daily" + (weekday.map { ".\($0)" } ?? "") }
+    var schedule: DateComponents { DateComponents(hour: hour, minute: minute, weekday: weekday) }
+    func matches(id: String, schedule: DateComponents, repeats: Bool, words: String) -> Bool {
+        repeats && id == self.id && words == self.words && schedule.weekday == weekday
+            && schedule.hour == hour && schedule.minute == minute
+    }
     static let allIDs = ["petal.daily"] + (1...7).map { "petal.daily.\($0)" }
 }
 

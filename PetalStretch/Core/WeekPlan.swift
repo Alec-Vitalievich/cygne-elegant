@@ -28,15 +28,29 @@ struct PlanDay: Identifiable {
     }
 }
 
+private extension SessionRecord {
+    // Before 2.8 the journal only kept names. A shared name cannot identify a routine.
+    func belongs(to routine: Routine, uniqueName: Bool) -> Bool {
+        if let routineID { return routineID == routine.id }
+        return uniqueName && routineName == routine.name
+    }
+}
+
 enum WeekPlan {
     /// 1–7 from the first day of the week on the phone.
     static func weekdays(_ calendar: Calendar) -> [Int] { (0..<7).map { ($0 + calendar.firstWeekday - 1) % 7 + 1 } }
+
+    /// Use a half-open interval so midnight belongs only to the new week.
+    static func sessions(_ history: [SessionRecord], in week: DateInterval) -> [SessionRecord] {
+        history.filter { $0.counts && $0.date >= week.start && $0.date < week.end }
+    }
 
     /// The seven days of the week that holds this date, with what is planned and done on each.
     static func days(_ data: AppData, today: Date, calendar: Calendar) -> [PlanDay] {
         guard let week = calendar.dateInterval(of: .weekOfYear, for: today) else { return [] }
         let routines = Dictionary(data.routines.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let recent = data.history.filter { $0.counts && $0.date >= week.start && $0.date < week.end }
+        let recent = sessions(data.history, in: week)
+        let names = Dictionary(grouping: data.routines, by: \.name)
         let first = calendar.startOfDay(for: week.start)
         return (0..<7).compactMap { offset in
             guard let next = calendar.date(byAdding: .day, value: offset, to: first) else { return nil }
@@ -44,22 +58,20 @@ enum WeekPlan {
             let records = recent.filter { calendar.isDate($0.date, inSameDayAs: next) }
             let items = data.plan.filter { $0.weekday == weekday }.compactMap { planned -> PlanItem? in
                 guard let routine = routines[planned.routineID] else { return nil }
-                return PlanItem(routine: routine, done: records.contains { $0.belongs(to: routine) })
+                let unique = names[routine.name]?.count == 1
+                let done = records.contains { $0.belongs(to: routine, uniqueName: unique) }
+                return PlanItem(routine: routine, done: done)
             }
             return PlanDay(date: date, weekday: weekday, isToday: calendar.isDate(next, inSameDayAs: today), items: items)
         }
     }
 }
 
-extension SessionRecord {
-    /// Sessions from before version 2.8 only have the routine’s name.
-    func belongs(to routine: Routine) -> Bool { routineID.map { $0 == routine.id } ?? (routineName == routine.name) }
-}
-
 extension AppData {
     /// "Done 3 times, last on 12 Dec 2026". Nil before the first session that counts.
     func doneText(_ routine: Routine, today: Date, calendar: Calendar) -> String? {
-        let dates = history.filter { $0.counts && $0.belongs(to: routine) }.map(\.date)
+        let unique = routines.filter { $0.name == routine.name }.count == 1
+        let dates = history.filter { $0.counts && $0.belongs(to: routine, uniqueName: unique) }.map(\.date)
         guard let last = dates.max() else { return nil }
         let yesterday = calendar.date(byAdding: .day, value: -1, to: today)
         let day = calendar.isDate(last, inSameDayAs: today) ? "today"

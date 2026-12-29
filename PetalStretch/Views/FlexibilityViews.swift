@@ -129,8 +129,8 @@ struct FlexTrackForm: View {
         track.name = track.name.trimmingCharacters(in: .whitespacesAndNewlines)
         track.how = track.how.trimmingCharacters(in: .whitespacesAndNewlines)
         if let problem = track.validationError { error = problem; return }
-        store.changeFlexibility { $0.save(track) }
-        onDone()
+        if store.changeFlexibility({ $0.save(track) }) { onDone() }
+        else { error = store.errorMessage }
     }
 }
 
@@ -192,7 +192,9 @@ struct FlexTrackScreen: View {
             }
         }
         .alert("Delete \(track.name)?", isPresented: $confirmDelete) {
-            Button("Delete", role: .destructive) { store.changeFlexibility { $0.remove(track: track.id) }; dismiss() }
+            Button("Delete", role: .destructive) {
+                if store.changeFlexibility({ $0.remove(track: track.id) }) { dismiss() }
+            }
             Button("Cancel", role: .cancel) {}
         } message: { Text(entries.isEmpty ? "It has no check-ins yet." : "This also deletes its \(countText(entries.count, "check-in")) and photos.") }
     }
@@ -421,7 +423,10 @@ struct FlexEntryEditor: View {
             }
             .alert("Your check-in", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) { Button("OK") { error = nil } } message: { Text(error ?? "") }
             .alert("Delete this check-in?", isPresented: $confirmDelete) {
-                Button("Delete", role: .destructive) { store.changeFlexibility { log in log.entries.removeAll { $0.id == entry.id } }; dismiss() }
+                Button("Delete", role: .destructive) {
+                    if store.changeFlexibility({ log in log.entries.removeAll { $0.id == entry.id } }) { dismiss() }
+                    else { error = store.errorMessage }
+                }
                 Button("Cancel", role: .cancel) {}
             } message: { Text(entry.photo == nil ? "This can’t be undone." : "Its photo is deleted from the app too.") }
         }.tint(Petal.rose).interactiveDismissDisabled(changed)

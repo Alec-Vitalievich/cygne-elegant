@@ -1,3 +1,9 @@
+# Cygne Élégant 2.9.1
+
+- A late tap on **Hold 15 seconds longer** stays with the stretch you chose. Short transitions use shorter voice cues.
+- Weekly plans and routine summaries use the same completion rules. On launch the app checks for outdated reminder names, times and days.
+- Automatic backups protect edited files and wait for missing check-in photos. A failed restore keeps your current photos, and an interrupted journal save can recover on relaunch.
+
 # Cygne Élégant 2.9.0
 
 More flows to try, and more say while you stretch.

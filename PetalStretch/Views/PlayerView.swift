@@ -54,22 +54,24 @@ struct PlayerView: View {
                             Button { session.skip() } label: { Image(systemName: "forward.end.fill").font(.title3).frame(width: 52, height: 52).background(Petal.surface, in: Circle()) }.accessibilityLabel("Skip interval")
                         }.foregroundStyle(Petal.rose)
                         if session.canHoldLonger {
-                            Button { session.holdLonger() } label: {
+                            Button { session.holdLonger(phaseID: phase.id) } label: {
                                 Label("Hold \(SessionController.longerBy) seconds longer", systemImage: "plus")
                                     .font(.subheadline.weight(.semibold)).padding(.horizontal, 17).frame(minHeight: 44)
                                     .background(Petal.blush, in: Capsule()).foregroundStyle(Petal.rose)
                             }.buttonStyle(.plain)
                         }
-                        Button("Restart this interval") { session.restartPhase() }.font(.caption).padding(.vertical, 3)
+                        Button("Restart this interval") { session.restartPhase() }.font(.subheadline).frame(minHeight: 44)
                         VStack(spacing: 9) {
                             ProgressView(value: clock.elapsed, total: max(1, clock.plan.duration)).tint(Petal.rose)
+                                .accessibilityLabel("Session progress")
+                                .accessibilityValue("\(clock.completedHolds) of \(clock.plan.holdCount) holds completed, \(durationText(session.totalRemaining)) left")
                             HStack { Text("\(clock.completedHolds) / \(clock.plan.holdCount) holds completed"); Spacer(); Text("\(clockText(session.totalRemaining)) left") }.font(.caption).foregroundStyle(Petal.muted)
                         }
                         if let next = session.nextHold, phase.kind == .hold {
                             HStack {
                                 VStack(alignment: .leading, spacing: 4) { Text("UP NEXT").font(.caption2.weight(.bold)).tracking(1); Text(next.spokenTitle).font(.subheadline.weight(.medium)) }
                                 Spacer(); Text("\(next.seconds)s").font(.subheadline).monospacedDigit()
-                            }.foregroundStyle(Petal.muted).petalCard()
+                            }.foregroundStyle(Petal.muted).petalCard().accessibilityElement(children: .combine)
                         }
                         if let instructions = phase.step?.instructions, !instructions.isEmpty {
                             VStack(alignment: .leading, spacing: 8) { Text(phase.kind == .hold ? "Your cues" : "For the next stretch").font(.headline); Text(instructions).font(.subheadline).lineSpacing(4) }.foregroundStyle(Petal.ink).frame(maxWidth: .infinity, alignment: .leading).petalCard()
@@ -133,7 +135,7 @@ struct SessionSummary: View {
                     TextField("A little note to future you…", text: $record.note, axis: .vertical).lineLimit(3...6).padding(15).background(Petal.surface, in: RoundedRectangle(cornerRadius: 16))
                 }.foregroundStyle(Petal.ink)
                 if record.counts { Text(weekText).font(.subheadline.weight(.medium)).foregroundStyle(Petal.rose).multilineTextAlignment(.center) }
-                Text(record.practicedSeconds > 0 ? "Your practice time is saved. Pauses, rests and skipped time are excluded." : "No stretch time recorded in this session.").font(.footnote).foregroundStyle(Petal.muted).multilineTextAlignment(.center)
+                Text(record.practicedSeconds > 0 ? "Practice time excludes pauses, rests and skipped intervals." : "No stretch time recorded in this session.").font(.footnote).foregroundStyle(Petal.muted).multilineTextAlignment(.center)
                 Button("Save & finish") { store.updateRecord(record); onDone() }.buttonStyle(PetalButtonStyle())
             }.padding(25)
         }.background(Petal.background)

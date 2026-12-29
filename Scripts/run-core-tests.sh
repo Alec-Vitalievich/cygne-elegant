@@ -3,11 +3,15 @@ set -euo pipefail
 project_dir="$(cd "$(dirname "$0")/.." && pwd)"
 test_build_dir="$(mktemp -d)"
 trap 'rm -rf "$test_build_dir"' EXIT
-if ! command -v xcrun >/dev/null 2>&1; then
-  echo 'Run this script on your Mac with Xcode command line tools installed.'
+if command -v xcrun >/dev/null 2>&1; then
+  compiler=(xcrun swiftc -target "$(uname -m)-apple-macosx13.0")
+elif [[ "$(uname -s)" == Linux ]] && command -v swiftc >/dev/null 2>&1; then
+  compiler=(swiftc)
+else
+  echo 'Install Xcode command line tools on macOS or Swift on Linux.'
   exit 1
 fi
-xcrun swiftc -swift-version 5 -target "$(uname -m)-apple-macosx13.0" \
+"${compiler[@]}" -swift-version 5 \
   "$project_dir/PetalStretch/Core/AppLook.swift" \
   "$project_dir/PetalStretch/Core/VisualCue.swift" \
   "$project_dir/PetalStretch/Core/Models.swift" \

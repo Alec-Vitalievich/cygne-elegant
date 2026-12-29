@@ -21,14 +21,19 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         try await center.requestAuthorization(options: [.alert, .sound])
     }
     private var reminderWork: Task<Void, Never>?
-    /// Earlier versions could show the reminder as on without setting it.
-    func remindersMissing(_ reminders: [Reminder]) async -> Bool {
-        let pending = Set((await center.pendingNotificationRequests()).map(\.identifier))
-        return !reminders.allSatisfy { pending.contains($0.id) }
+    /// The app can close after saving an edit but before replacing the scheduled requests.
+    func remindersNeedUpdate(_ reminders: [Reminder]) async -> Bool {
+        let pending = await center.pendingNotificationRequests().filter { Reminder.allIDs.contains($0.identifier) }
+        guard pending.count == reminders.count else { return true }
+        return !reminders.allSatisfy { reminder in
+            guard let request = pending.first(where: { $0.identifier == reminder.id }),
+                  let trigger = request.trigger as? UNCalendarNotificationTrigger else { return false }
+            return reminder.matches(id: request.identifier, schedule: trigger.dateComponents,
+                                    repeats: trigger.repeats, words: request.content.body)
+        }
     }
-    /// Sets missing reminders when the app opens.
     func restoreReminders(_ reminders: [Reminder]) async {
-        if await remindersMissing(reminders) { await updateReminders(reminders) }
+        if await remindersNeedUpdate(reminders) { await updateReminders(reminders) }
     }
     /// Follows a change to the weekly plan. It never asks for permission: Settings does that.
     func updateReminders(_ reminders: [Reminder]) async {
@@ -54,7 +59,7 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
             content.title = "A little time for you 🌸"
             content.body = reminder.words
             content.sound = .default
-            let trigger = UNCalendarNotificationTrigger(dateMatching: DateComponents(hour: reminder.hour, minute: reminder.minute, weekday: reminder.weekday), repeats: true)
+            let trigger = UNCalendarNotificationTrigger(dateMatching: reminder.schedule, repeats: true)
             try await center.add(UNNotificationRequest(identifier: reminder.id, content: content, trigger: trigger))
         }
     }
