@@ -216,7 +216,7 @@ struct BackupDocument: FileDocument {
     static var readableContentTypes: [UTType] { [.json] }
     let backup: FullBackup
     private var photos: PhotoShelf?
-    init(_ data: AppData, photos: PhotoShelf) { backup = FullBackup(data: data.withoutPhotoFiles()); self.photos = photos }
+    init(_ data: AppData, photos: PhotoShelf) { backup = FullBackup(data: data); self.photos = photos }
     init(configuration: ReadConfiguration) throws {
         backup = try JSONDecoder().decode(FullBackup.self, from: configuration.file.regularFileContents ?? Data())
     }

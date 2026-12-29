@@ -1,5 +1,5 @@
 #!/bin/bash
-# Temporary iPhone checks for 2.10.0. Results are saved in $OUT, even after a failure.
+# Temporary iPhone checks for 2.10.1. Results are saved in $OUT, even after a failure.
 set -uo pipefail
 ROOT="$PWD"; OUT="$ROOT/out"; mkdir -p "$OUT"; B=com.personal.petalstretch
 fail=0; note() { echo "$1" | tee -a "$OUT/summary.txt"; }
