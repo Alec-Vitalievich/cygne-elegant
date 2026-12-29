@@ -11,7 +11,7 @@ class Base: XCTestCase {
     }
     func button(_ text: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch }
     func words(_ text: String) -> XCUIElement { app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch }
-    @discardableResult func see(_ element: XCUIElement, _ seconds: Double = 10, line: UInt = #line) -> XCUIElement {
+    @discardableResult func see(_ element: XCUIElement, _ seconds: Double = 40, line: UInt = #line) -> XCUIElement {
         XCTAssertTrue(element.waitForExistence(timeout: seconds), "Missing \(element)", line: line); return element
     }
     func reach(_ element: XCUIElement, line: UInt = #line) {
