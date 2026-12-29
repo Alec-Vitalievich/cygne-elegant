@@ -14,6 +14,16 @@
       "localizedDescription": "Illustrated stretching routines, voice cues and a custom timer.",
       "versions": [
         {
+          "version": "2.9.0",
+          "buildVersion": "16",
+          "size": 9792000,
+          "sha256": "0304c5b1382eec2ab1cd8f6aca2278634466674251a5250fd2d7255fff081111",
+          "minOSVersion": "17.0",
+          "downloadURL": "https://github.com/Alec-Vitalievich/cygne-elegant/releases/download/v2.9.0/CygneElegant.ipa",
+          "date": "2026-12-29T03:28:21Z",
+          "localizedDescription": "Hold a stretch longer, try five new flows, and get reminders that follow your weekly plan (#10)"
+        },
+        {
           "version": "2.8.0",
           "buildVersion": "15",
           "size": 9756472,
