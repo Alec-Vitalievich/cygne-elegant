@@ -72,7 +72,7 @@ final class B_New: Base {
         button("Hold 5 seconds longer").tap(); sleep(2); XCTAssertFalse(words(card).exists); shot("longer-done")
     }
     func test3_moves() {
-        app.launch(); skipBackup(); tab("Discover"); app.buttons["My moves"].firstMatch.tap(); sleep(1); shot("my-moves")
+        app.launch(); skipBackup(); tab("Discover"); see(button("My moves")).tap(); sleep(1); shot("my-moves")
         reach(words("Photo move")); shot("photo-move")
     }
     func test4_practice() {
