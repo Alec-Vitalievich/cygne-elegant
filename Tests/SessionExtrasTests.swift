@@ -7,6 +7,9 @@ enum SessionExtrasTests {
         try reminders()
         starters()
         doneText()
+        remindersOnceDone()
+        longerHolds()
+        areas()
     }
 
     private static func holdLonger() {
@@ -51,7 +54,7 @@ enum SessionExtrasTests {
         expect(data.reminders.map(\.words) == ["Planned for today: One.", "Planned for today: One and Two."], "Names what is planned")
         data.plan.append(PlannedSession(weekday: 6, routineID: three.id))
         expect(data.reminders[1].words == "Planned for today: One and 2 more.", "Short with a full day")
-        expect(data.reminders.allSatisfy { Reminder.allIDs.contains($0.id) }, "Every reminder can be cancelled")
+        expect(data.reminders.allSatisfy { $0.id.hasPrefix(Reminder.prefix) && $0.repeats }, "Every reminder can be cancelled")
         data.routines.removeAll { $0.id == one.id }
         expect(data.reminders.map(\.id) == ["petal.daily.6"], "Deleted routines don't remind")
         let copy = try JSONDecoder().decode(AppData.self, from: JSONEncoder().encode(data)).checked()
@@ -87,5 +90,77 @@ enum SessionExtrasTests {
         expect(text() == "Done 2 times, last yesterday", "Yesterday")
         add(0)
         expect(text() == "Done 3 times, last today", "Today")
+    }
+
+    private static func remindersOnceDone() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Australia/Adelaide")!
+        // A Wednesday.
+        let morning = calendar.date(from: DateComponents(year: 2026, month: 12, day: 30, hour: 9))!, evening = morning.addingTimeInterval(11 * 3600)
+        let one = Routine(name: "One", steps: Catalog.steps([.reach])), two = Routine(name: "Two", steps: Catalog.steps([.calf]))
+        var data = AppData(routines: [one, two])
+        data.preferences.reminderEnabled = true
+        func did(_ routine: Routine, daysAgo: Int = 0, seconds: Int = 60) {
+            data.history.append(SessionRecord(routineName: routine.name, date: morning.addingTimeInterval(-86400 * Double(daysAgo)), practicedSeconds: seconds, completedHolds: 1, totalHolds: 1, finished: true, routineID: routine.id))
+        }
+        func ids(_ now: Date) -> [String] { data.reminders(now: now, calendar: calendar).map(\.id) }
+        let single = ["petal.daily.on.2027-1-6", "petal.daily.on.2027-1-13", "petal.daily.on.2027-1-20", "petal.daily.on.2027-1-27"]
+        did(one, daysAgo: 1); did(one, seconds: 10)
+        expect(ids(morning) == ["petal.daily"], "Yesterday and a short try don't count")
+        did(one)
+        expect(ids(morning) == ["petal.daily.1", "petal.daily.2", "petal.daily.3"] + single + ["petal.daily.5", "petal.daily.6", "petal.daily.7"], "Every day but today")
+        expect(ids(evening) == ["petal.daily"] && ids(morning.addingTimeInterval(86400)) == ["petal.daily"], "Back to normal after the time and on the next day")
+
+        data.preferences.remindOnPlannedDays = true
+        data.plan = [PlannedSession(weekday: 4, routineID: one.id), PlannedSession(weekday: 4, routineID: two.id), PlannedSession(weekday: 6, routineID: one.id)]
+        expect(ids(morning) == ["petal.daily.4", "petal.daily.6"], "One of two routines is still to do")
+        did(two)
+        let left = data.reminders(now: morning, calendar: calendar)
+        expect(left.map(\.id) == single + ["petal.daily.6"] && left.count <= 11, "Both are done")
+        expect(!left[0].repeats && left[0].time == DateComponents(year: 2027, month: 1, day: 6, hour: 19, minute: 0) && left[4].repeats, "Next week's comes once")
+        expect(left[0].words == "Planned for today: One and Two.", "With the same words")
+        expect(Set(left.map(\.summary)).count == left.count, "Each can be told apart")
+    }
+
+    private static func longerHolds() {
+        let routine = Routine(name: "One", steps: [StretchStep(seconds: 30), StretchStep(seconds: 118), StretchStep(seconds: 300)])
+        expect(routine.grown?.steps.map(\.seconds) == [35, 120, 300], "Five seconds longer, up to two minutes")
+        expect(Routine(steps: [StretchStep(seconds: 120)]).grown == nil, "Nothing left to grow")
+        var data = AppData(routines: [routine])
+        let start = Date(timeIntervalSince1970: 1_000_000)
+        func did(_ day: Int, feeling: String = "", finished: Bool = true, fitted: Int? = nil) {
+            data.history.append(SessionRecord(routineName: "One", date: start.addingTimeInterval(86400 * Double(day)), practicedSeconds: 400, completedHolds: finished ? 3 : 2, totalHolds: 3, finished: finished, feeling: feeling, fittedSeconds: fitted, routineID: routine.id))
+        }
+        did(1); did(2); did(3); did(4, finished: false); did(5, fitted: 60)
+        expect(data.readyForLonger(routine) == nil, "Partial and fitted sessions don't count")
+        did(6)
+        expect(data.readyForLonger(routine)?.steps[0].seconds == 35, "Offered after four")
+        did(7, feeling: "Uncomfortable")
+        expect(data.readyForLonger(routine) == nil, "Not after an uncomfortable session")
+        did(8); did(9); did(10); did(11)
+        expect(data.readyForLonger(routine) != nil, "Offered again after four good ones")
+        var asked = routine
+        asked.holdsSince = start.addingTimeInterval(86400 * 8.5)
+        expect(data.readyForLonger(asked) == nil, "Counts from the last change")
+    }
+
+    private static func areas() {
+        let start = Date(timeIntervalSince1970: 1_000)
+        let routine = Routine(steps: [StretchStep(name: "A", seconds: 10, area: .upper), StretchStep(name: "B", seconds: 20, area: .lower)], prepareSeconds: 3, restSeconds: 2)
+        var clock = SessionClock(plan: SessionPlan(routine: routine))
+        clock.resume(at: start); clock.sample(at: start.addingTimeInterval(20))
+        expect(clock.areaSeconds == ["Upper body": 10, "Lower body": 5], "Time by area, without rests")
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Australia/Adelaide")!
+        let today = calendar.date(from: DateComponents(year: 2026, month: 12, day: 30, hour: 9))!
+        var data = AppData(routines: [])
+        func add(_ daysAgo: Int, _ areas: [String: Int]?) {
+            data.history.append(SessionRecord(routineName: "One", date: calendar.date(byAdding: .day, value: -daysAgo, to: today)!, practicedSeconds: 60, completedHolds: 1, totalHolds: 1, finished: true, areaSeconds: areas))
+        }
+        func seconds() -> [Int] { data.practiceByArea(days: 28, today: today, calendar: calendar).map(\.seconds) }
+        add(0, nil)
+        expect(seconds().isEmpty, "Older sessions have no areas")
+        add(0, ["Upper body": 60]); add(27, ["Upper body": 30, "Back & hips": 90, "Something else": 5]); add(28, ["Lower body": 500])
+        expect(seconds() == [0, 90, 0, 90], "Every area, over 28 days")
     }
 }

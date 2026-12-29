@@ -82,7 +82,6 @@ struct PlayerView: View {
                             }.petalCard()
                         }
                         if let message = session.message { Text(message).font(.footnote).foregroundStyle(Petal.rose).petalCard() }
-                        Text("The halo is a gentle breathing cue; the drawing is a static pose reference.").font(.caption2).foregroundStyle(Petal.muted).multilineTextAlignment(.center)
                     }.padding(.horizontal, 24).padding(.bottom, 30)
                 }.background(Petal.background)
             } else {

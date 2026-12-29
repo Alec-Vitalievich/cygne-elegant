@@ -40,7 +40,7 @@ extension RoutineArchive {
         var archive = try JSONDecoder().decode(RoutineArchive.self, from: data)
         guard archive.format == "PetalStretch.routines", (1...3).contains(archive.version),
               archive.routines.count <= 200, !archive.routines.isEmpty || !(archive.savedMoves ?? []).isEmpty else {
-            throw TransferError.issue("Select a Petal Stretch or Cygne Élégant routine export.")
+            throw TransferError.issue("Select a Cygne Élégant routine export.")
         }
         for routine in archive.routines {
             if let error = routine.validationError { throw TransferError.issue(error) }
@@ -48,54 +48,13 @@ extension RoutineArchive {
         for move in archive.savedMoves ?? [] {
             if let error = Routine(steps: [move]).validationError { throw TransferError.issue(error) }
         }
+        // A file name from another iPhone means nothing here.
+        archive.routines = archive.routines.map { $0.withoutPhotoFiles() }
+        archive.savedMoves = archive.savedMoves?.map { $0.withoutPhotoFile() }
         if archive.version <= 2 {
             archive.routines = archive.routines.map { $0.matchingArtwork() }
         }
         return archive
-    }
-
-    // The original decoder rejects unknown enum cases, v3 headers and over 100 steps.
-    static func forPetalStretch(_ routines: [Routine]) throws -> RoutineArchive {
-        let supported: Set<Pose> = [.custom, .reach, .shoulder, .triceps, .neck, .chest, .sideBend,
-            .hamstring, .butterfly, .calf, .quad, .figureFour, .child, .lunge, .catCow,
-            .seatedTwist, .seatedSide, .seatedHamstring, .standingFold, .kneeChest, .supineTwist,
-            .openBook, .puppy, .downDog, .cobra, .sphinx, .pigeon, .reclinedButterfly, .wrist]
-        guard (1...200).contains(routines.count) else { throw TransferError.issue("Export 1–200 routines at a time.") }
-        let copies = try routines.map { original -> Routine in
-            if let issue = original.validationError { throw TransferError.issue(issue) }
-            var copy = original
-            copy.groupSides = nil
-            // Expand just the groups that need non-adjacent sides. Retain native
-            // left/right toggles where the old player already matches the order.
-            if original.grouped {
-                let holds = original.roundHolds
-                var steps: [StretchStep] = []
-                var i = 0
-                while i < holds.count {
-                    let hold = holds[i]
-                    var step = hold.step
-                    if step.bothSides && i + 1 < holds.count && holds[i + 1].step.id == step.id {
-                        i += 1
-                    } else if let side = hold.side {
-                        step = step.freshCopy()
-                        step.bothSides = false
-                        step.name += " · " + side
-                        guard step.name.count <= 120 else {
-                            throw TransferError.issue("Shorten “\(hold.step.name)” to leave room for the side label.")
-                        }
-                    }
-                    steps.append(step)
-                    i += 1
-                }
-                copy.steps = steps
-            }
-            for index in copy.steps.indices where !supported.contains(copy.steps[index].pose) {
-                copy.steps[index].pose = .custom
-            }
-            if let issue = copy.validationError { throw TransferError.issue("Petal Stretch · \(copy.name) — \(issue)") }
-            return copy
-        }
-        return RoutineArchive(version: 2, routines: copies)
     }
 }
 
@@ -125,7 +84,7 @@ enum ImportedFile {
         }
         guard header.version == 1 else { throw TransferError.issue("This backup was made by a newer version. Update Cygne Élégant before restoring it.") }
         guard var backup = try? JSONDecoder().decode(FullBackup.self, from: bytes) else { throw unreadable }
-        backup.data = try backup.data.checked()
+        backup.data = try backup.data.checked().withoutPhotoFiles()
         return .backup(backup)
     }
 }
@@ -135,7 +94,7 @@ enum FileLimit { static let backup = 250_000_000 }
 extension AppData {
     /// Validates data from the saved file or a backup, then upgrades it to the current version.
     func checked() throws -> AppData {
-        guard (1...5).contains(version) else { throw TransferError.issue("This data was saved by a newer version. Update Cygne Élégant before editing it.") }
+        guard (1...AppData.currentVersion).contains(version) else { throw TransferError.issue("This data was saved by a newer version. Update Cygne Élégant before editing it.") }
         guard routines.allSatisfy({ $0.validationError == nil }), Set(routines.map(\.id)).count == routines.count else {
             throw TransferError.issue("The saved routines could not be validated.")
         }

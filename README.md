@@ -2,7 +2,7 @@
 
 # Cygne Élégant
 
-**iPhone · iOS 17+ · SwiftUI · v2.9.0**  
+**iPhone · iOS 17+ · SwiftUI · v2.10.0**  
 [Interactive preview](https://alec-vitalievich.github.io/cygne-elegant/) · [BariStore & updates](https://alec-vitalievich.github.io/cygne-elegant/#install) · [Download source ZIP](https://github.com/Alec-Vitalievich/cygne-elegant/archive/refs/heads/main.zip) · [Install](#install) · [User guide](GUIDE.md) · [Release notes](CHANGELOG.md)
 
 Build a stretching routine from illustrated moves, then let the timer cue the next hold, rest or side. Choose how long to stay in each position and how to order the two sides.
@@ -16,6 +16,7 @@ In **Discover**, select **Lunge duet** and tap **Add to my routines** for an edi
 - **Try a flow.** Start one of ten starter flows straight away, or add it to change every detail.
 - **Fit your time.** Pick the minutes you have and start a shorter or longer version. Your saved routine stays the same.
 - **See your practice days.** Browse a month at a time under **Progress** and tap a day for its sessions.
+- **Grow slowly.** After a few sessions, a routine offers slightly longer holds. **Progress** shows which parts of your body you’ve stretched.
 - **Watch your flexibility.** Keep dated photos and measurements under **Progress** and compare then with now.
 - **Plan your week.** Choose routines for each day and start today’s from the **Routines** page.
 - **Record a session.** Keep a journal and export routines to share with a friend.

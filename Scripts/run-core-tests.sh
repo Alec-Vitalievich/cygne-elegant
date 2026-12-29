@@ -22,9 +22,12 @@ xcrun swiftc -swift-version 5 -target "$(uname -m)-apple-macosx13.0" \
   "$project_dir/PetalStretch/Core/Flexibility.swift" \
   "$project_dir/PetalStretch/Core/WeekPlan.swift" \
   "$project_dir/PetalStretch/Core/Reminders.swift" \
+  "$project_dir/PetalStretch/Core/StretchPhotos.swift" \
+  "$project_dir/PetalStretch/Core/Practice.swift" \
   "$project_dir/Tests/BackupTests.swift" \
   "$project_dir/Tests/FlexibilityTests.swift" \
   "$project_dir/Tests/SessionExtrasTests.swift" \
+  "$project_dir/Tests/StretchPhotoTests.swift" \
   "$project_dir/Tests/main.swift" \
   -o "$test_build_dir/PetalCoreTests"
 "$test_build_dir/PetalCoreTests" "$project_dir/Examples/Timer-Check.json"

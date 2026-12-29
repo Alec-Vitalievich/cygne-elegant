@@ -180,7 +180,7 @@ final class SessionController: ObservableObject {
     }
     private func record(_ clock: SessionClock, finished: Bool) -> SessionRecord {
         var sampled = clock; sampled.pause()
-        return SessionRecord(id: sessionID, routineName: sampled.plan.routine.name, practicedSeconds: Int(sampled.practicedSeconds.rounded()), completedHolds: sampled.completedHolds, totalHolds: sampled.plan.holdCount, finished: finished, fittedSeconds: fittedSeconds, routineID: sampled.plan.routine.id)
+        return SessionRecord(id: sessionID, routineName: sampled.plan.routine.name, practicedSeconds: Int(sampled.practicedSeconds.rounded()), completedHolds: sampled.completedHolds, totalHolds: sampled.plan.holdCount, finished: finished, fittedSeconds: fittedSeconds, routineID: sampled.plan.routine.id, areaSeconds: sampled.areaSeconds)
     }
     private func keepProgress() {
         guard let clock else { return }

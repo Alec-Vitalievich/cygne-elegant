@@ -46,6 +46,7 @@ struct ProgressViewScreen: View {
                         .chartYAxisLabel("Minutes").frame(height: 160)
                         .accessibilityLabel("Stretching time for the past seven days")
                 }.petalCard()
+                AreaCard(areas: store.data.practiceByArea(days: AreaCard.days, today: today, calendar: .current))
                 FlexibilityCard()
                 VStack(alignment: .leading, spacing: 14) {
                     Text("Little milestones").font(.headline)
@@ -102,6 +103,32 @@ struct ProgressViewScreen: View {
     }
     private func milestone(_ title: String, detail: String, achieved: Bool) -> some View {
         HStack { Image(systemName: achieved ? "checkmark.seal.fill" : "seal").font(.title2).foregroundStyle(achieved ? Petal.rose : Petal.muted.opacity(0.5)).accessibilityLabel(achieved ? "Reached" : "Not reached yet"); VStack(alignment: .leading, spacing: 3) { Text(title).font(.subheadline.weight(.medium)); Text(detail).font(.caption).foregroundStyle(Petal.muted) }; Spacer() }
+    }
+}
+
+/// Where the stretching went lately. Hidden until there is something to show.
+@MainActor
+struct AreaCard: View {
+    static let days = 28
+    let areas: [AreaPractice]
+    var body: some View {
+        if let most = areas.map(\.seconds).max(), most > 0 {
+            VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Where you’ve stretched").font(.headline).foregroundStyle(Petal.ink)
+                    Text("The last \(Self.days) days, counted since version 2.10").font(.caption).foregroundStyle(Petal.muted)
+                }
+                ForEach(areas) { item in
+                    VStack(alignment: .leading, spacing: 6) {
+                        ViewThatFits(in: .horizontal) {
+                            HStack { Text(item.area.rawValue).foregroundStyle(Petal.ink); Spacer(minLength: 12); Text(item.text).foregroundStyle(Petal.muted) }
+                            VStack(alignment: .leading) { Text(item.area.rawValue).foregroundStyle(Petal.ink); Text(item.text).foregroundStyle(Petal.muted) }
+                        }.font(.subheadline)
+                        ProgressView(value: Double(item.seconds), total: Double(most)).tint(Petal.rose).accessibilityHidden(true)
+                    }.accessibilityElement(children: .combine)
+                }
+            }.frame(maxWidth: .infinity, alignment: .leading).petalCard()
+        }
     }
 }
 
