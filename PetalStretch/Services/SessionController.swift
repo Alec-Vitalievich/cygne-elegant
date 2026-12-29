@@ -152,7 +152,7 @@ final class SessionController: ObservableObject {
     func tick() {
         guard var sampled = clock else { return }
         sampled.sample()
-        // The page shows whole seconds. Drawing it only when one passes leaves the app free to answer taps.
+        // The page shows whole seconds. Drawing it only when one passes saves the work of drawing it ten times as often.
         if sampled.finished || sampled.phase?.id != phase?.id || Self.secondsLeft(sampled) != remaining { clock = sampled }
         // Pausing or leaving the app can also reach the end, so check this before isRunning.
         if clock?.finished == true { finish(completed: true); return }
