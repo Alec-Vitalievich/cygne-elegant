@@ -17,9 +17,9 @@ run() { xcodebuild test-without-building -project UITest/Flow.xcodeproj -scheme 
   grep -E "Test Case.*(passed|failed)|error:|^TAPS" "$OUT/$1.log" | sort -u | tee -a "$OUT/summary.txt"
   xcrun xcresulttool export attachments --path "/tmp/$1.xcresult" --output-path "$OUT/$1" > /dev/null; find "$OUT/$1" -type f ! -name "*.png" ! -name manifest.json -delete; }
 data() { echo "$(xcrun simctl get_app_container "$SIM" $B data)/Library/Application Support/PetalStretch/petal-data.json"; }
-xcrun simctl install "$SIM" /tmp/dd-old/Build/Products/Debug-iphonesimulator/PetalStretch.app
+xcrun simctl install "$SIM" /tmp/dd-new/Build/Products/Debug-iphonesimulator/PetalStretch.app
 run E_Taps; mv /tmp/E_Taps.xcresult /tmp/old-taps.xcresult; mv "$OUT/E_Taps.log" "$OUT/E_Taps-old.log"
-xcrun simctl uninstall "$SIM" $B; xcrun simctl install "$SIM" /tmp/dd-old/Build/Products/Debug-iphonesimulator/PetalStretch.app
+xcrun simctl uninstall "$SIM" $B; xcrun simctl install "$SIM" /tmp/dd-new/Build/Products/Debug-iphonesimulator/PetalStretch.app
 
 export SIM OUT
 store() { dirname "$(data)"; }
