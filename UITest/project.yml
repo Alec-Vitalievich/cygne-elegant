@@ -1,0 +1,16 @@
+name: Flow
+options: {deploymentTarget: {iOS: "17.0"}}
+targets:
+  FlowTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Tests]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.personal.flowtests
+      GENERATE_INFOPLIST_FILE: YES
+      CODE_SIGNING_ALLOWED: NO
+      SWIFT_VERSION: "5.0"
+schemes:
+  FlowTests:
+    build: {targets: {FlowTests: all}}
+    test: {targets: [FlowTests]}
