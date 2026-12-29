@@ -14,6 +14,8 @@ Use a spare installation and a disposable Files folder. Keep a separate export o
 - With two adjacent five-second holds and no rest, tap **Hold 15 seconds longer** just as the first hold ends. A tap on the first hold must never extend the second. Try the final allowed extension near 15 minutes and check the button disappears at the limit.
 - Back up and restore a completed planned routine with **Only on days I’ve planned** on. Rename the routine, then relaunch. Check the progress summary, tick and reminder wording. Try a starter flow without adding it and verify the library stays unchanged.
 
+- In a saved move and in a flexibility check-in, replace an existing photo with an iCloud photo. Tap **Remove photo** while it loads. Check that the removed image stays gone and that the check-in date stays unchanged.
+
 ## Full device checks
 
 Run **bash Scripts/check-on-mac.sh** in the unzipped folder for the model and timer tests followed by a simulator build. Swift syntax and project resources were checked during preparation. Xcode compilation and physical-device behaviour still need verification.
