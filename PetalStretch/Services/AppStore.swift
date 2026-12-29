@@ -25,13 +25,13 @@ final class AppStore: ObservableObject {
                 data = try decoded.checked()
                 data.loadPhotos(from: stretchPhotos)
                 if decoded.version < data.version {
-                    // Photos move out of the main file here. The old file is kept until the new one has opened well.
+                    // Photos move out of the main file here. The old file is kept beside it, in case a photo ever goes missing.
                     if data.hasStretchPhotos, !FileManager.default.fileExists(atPath: earlierCopy.path) {
                         try? FileManager.default.copyItem(at: fileURL, to: earlierCopy)
                     }
                     // If this fails, the old file is still there and the next save tries again.
                     save()
-                } else if !data.missesPhotos { try? FileManager.default.removeItem(at: earlierCopy) }
+                }
             }
         } catch {
             writesAllowed = false
