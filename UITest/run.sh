@@ -13,13 +13,11 @@ r=sorted((k for k in d if "iOS" in k and any("iPhone" in x["name"] for x in d[k]
 p=[x for x in d[r] if "iPhone" in x["name"]]
 x=next((x for x in p if x["name"].endswith(("17","16"))),p[0]);print(r,x["name"],file=sys.stderr);print(x["udid"])' 2>> "$OUT/summary.txt")
 xcrun simctl boot "$SIM"; xcrun simctl bootstatus "$SIM" -b > /dev/null
-run() { xcodebuild test-without-building -project UITest/Flow.xcodeproj -scheme FlowTests -destination "id=$SIM" -derivedDataPath /tmp/dd-ui -resultBundlePath "/tmp/$1.xcresult" -only-testing:"FlowTests/$1" > "$OUT/$1.log" 2>&1 || fail=1
+run() { mkdir -p "$OUT/$(dirname "$1")" "/tmp/$(dirname "$1")"; xcodebuild test-without-building -project UITest/Flow.xcodeproj -scheme FlowTests -destination "id=$SIM" -derivedDataPath /tmp/dd-ui -resultBundlePath "/tmp/$1.xcresult" -only-testing:"FlowTests/$1" > "$OUT/$1.log" 2>&1 || fail=1
   grep -E "Test Case.*(passed|failed)|error:|^TAPS" "$OUT/$1.log" | sort -u | tee -a "$OUT/summary.txt"
   xcrun xcresulttool export attachments --path "/tmp/$1.xcresult" --output-path "$OUT/$1" > /dev/null; find "$OUT/$1" -type f ! -name "*.png" ! -name manifest.json -delete; }
 data() { echo "$(xcrun simctl get_app_container "$SIM" $B data)/Library/Application Support/PetalStretch/petal-data.json"; }
 xcrun simctl install "$SIM" /tmp/dd-new/Build/Products/Debug-iphonesimulator/PetalStretch.app
-run E_Taps; mv /tmp/E_Taps.xcresult /tmp/old-taps.xcresult; mv "$OUT/E_Taps.log" "$OUT/E_Taps-old.log"
-xcrun simctl uninstall "$SIM" $B; xcrun simctl install "$SIM" /tmp/dd-new/Build/Products/Debug-iphonesimulator/PetalStretch.app
 
 export SIM OUT
 store() { dirname "$(data)"; }
@@ -38,7 +36,7 @@ json.dump(d,open(p,"w"))
 P
 }
 waiting() { find "$HOME/Library/Developer/CoreSimulator/Devices/$SIM/data/Library/UserNotifications" -name '*.plist' -exec plutil -p {} \; 2>/dev/null | grep -oE 'petal\.daily[^"]*' | sort -u | tr '\n' ';'; }
-byfile() { find "$HOME/Library/Developer/CoreSimulator/Devices/$SIM/data/Library/UserNotifications" -name '*.plist' | while read -r f; do echo "  $(basename "$f"): $(plutil -p "$f" 2>/dev/null | grep -oE 'petal\.daily[^"]*' | sort -u | tr '\n' ';')"; done | tee -a "$OUT/summary.txt"; }
+byfile() { find "$HOME/Library/Developer/CoreSimulator/Devices/$SIM/data/Library/UserNotifications" -name '*.plist' | while read -r f; do echo "  $(basename "$f"): $(plutil -p "$f" 2>/dev/null | grep -oE 'petal\.daily[^"]*' | sort -u | tr '\n' ';')"; done | grep petal | tee -a "$OUT/summary.txt"; }
 note "EVERY DAY, reminder just turned on"; byfile
 plan "Morning softness" late; xcrun simctl launch "$SIM" $B; sleep 20; note "PLANNED TODAY, not done"; byfile
 xcrun simctl terminate "$SIM" $B; sleep 1
