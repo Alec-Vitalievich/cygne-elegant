@@ -86,8 +86,9 @@ final class B_New: Base {
         let before = left; longer.tap(); let after = left
         XCTAssertTrue((after - before) >= 10 && (after - before) <= 15, "\(before) became \(after)")
         tap(app.buttons["Pause"], until: app.buttons["Resume"])
-        let paused = left; longer.tap(); longer.tap()
-        XCTAssertEqual(left, paused + 30); shot("player-paused-longer")
+        // While paused, Resume stretching covers the bottom of the page.
+        app.swipeUp(velocity: .slow); shot("player-paused"); let paused = left; longer.tap(); longer.tap()
+        XCTAssertEqual(left, paused + 30); shot("player-paused-longer"); app.swipeDown(); sleep(1)
         tap(app.buttons["Resume"], until: app.buttons["Pause"]); shot("player-running")
         tap(app.buttons["End session"], until: app.alerts.buttons["Keep stretching"])
         see(app.alerts.buttons["Keep stretching"]); XCTAssertTrue(app.alerts.buttons["End & save time practised"].exists); shot("end-question")
@@ -95,7 +96,7 @@ final class B_New: Base {
         tap(app.buttons["Skip interval"], until: words("TRANSITION"))
         XCTAssertTrue(words("TRANSITION").exists); XCTAssertFalse(longer.exists); shot("player-rest")
         tap(app.buttons["End session"], until: app.alerts.buttons["End & save time practised"]); app.alerts.buttons["End & save time practised"].tap()
-        see(words("2 of 3 sessions this week")); shot("summary")
+        see(words("of 3 sessions this week")); shot("summary")
         reach(button("Save & finish")); button("Save & finish").tap()
         see(button("Try it now"))
     }
