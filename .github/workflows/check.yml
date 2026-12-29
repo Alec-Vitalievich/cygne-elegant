@@ -1,7 +1,9 @@
 name: Check changes
-# Runs only when started by hand from the Actions tab.
+# Branch-only preflight for Cygne 2.10.1.
 on:
   workflow_dispatch:
+  push:
+    branches: ['codex/check-cygne-2.10.1']
 permissions:
   contents: read
 concurrency:
