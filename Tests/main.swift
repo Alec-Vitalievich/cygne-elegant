@@ -86,7 +86,7 @@ expect(durationText(90) == "1m 30s", "Duration formatting")
 expect(Catalog.entries.count == 47 && Set(Catalog.entries.map(\.id)).count == Pose.allCases.count - 1, "Unique illustrated catalog covers every pose")
 expect(Catalog.suggestion(for: "hamstring stretch")?.pose == .hamstring, "Familiar name suggestion")
 expect(Catalog.suggestion(for: "My unusual custom movement") == nil, "Unknown names do not invent poses")
-for template in Catalog.templates {
+for template in Catalog.starters {
     expect(template.validationError == nil, "Starter routine validates")
     expect(Int(SessionPlan(routine: template).duration) == template.totalSeconds, "Starter total matches expanded plan")
 }
@@ -539,4 +539,5 @@ if let fixture = CommandLine.arguments.dropFirst().first {
 }
 BackupTests.run()
 try FlexibilityTests.run()
+try SessionExtrasTests.run()
 print("PASS: \(checks) assertions covering timers, library, migration, exports, audio, the practice calendar, flexibility and the weekly plan.")

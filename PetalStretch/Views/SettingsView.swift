@@ -47,8 +47,14 @@ struct SettingsView: View {
                 Section {
                     Toggle("Daily reminder", isOn: $store.data.preferences.reminderEnabled)
                     DatePicker("Time", selection: $reminderDate, displayedComponents: .hourAndMinute).disabled(!store.data.preferences.reminderEnabled)
+                    Toggle("Only on days I’ve planned", isOn: Binding(get: { store.data.preferences.remindOnPlannedDays == true }, set: { store.data.preferences.remindOnPlannedDays = $0 }))
+                        .disabled(!store.data.preferences.reminderEnabled)
                     Button("Open iPhone notification settings") { if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) } }
-                } header: { Text("Make a little space") } footer: { Text("Changes to the reminder take effect straight away.") }
+                } header: { Text("Make a little space") } footer: {
+                    Text(store.data.preferences.remindOnPlannedDays == true && store.data.plan.isEmpty
+                         ? "Your week has no plan yet, so the reminder comes every day. Tap Plan your week on the Routines page to choose days."
+                         : "On planned days, the reminder says which routines you chose. Changes take effect straight away.")
+                }
                 Section {
                     Button { exportFile = .backup(BackupDocument(store.data, photos: store.photos)); exporting = true } label: { Label("Back up everything", systemImage: "externaldrive") }
                     Button { importing = true } label: { Label("Restore or import a file", systemImage: "square.and.arrow.down") }
@@ -78,7 +84,7 @@ struct SettingsView: View {
         }
         .scrollContentBackground(.hidden).background(Petal.background)
         .navigationTitle("Make it yours").navigationBarTitleDisplayMode(.inline)
-        .task { if await NotificationService.shared.reminderMissing(store.data.preferences) { applyReminder() } }
+        .task { if await NotificationService.shared.remindersMissing(store.data.reminders) { applyReminder() } }
         .onAppear {
             reminderDate = Calendar.current.date(from: DateComponents(hour: store.data.preferences.reminderHour, minute: store.data.preferences.reminderMinute)) ?? Date()
         }
@@ -130,7 +136,7 @@ struct SettingsView: View {
         reminderDate = Calendar.current.date(from: DateComponents(hour: preferences.reminderHour, minute: preferences.reminderMinute)) ?? Date()
         // Reminders belong to the phone, so set the restored one up again here.
         Task {
-            do { try await NotificationService.shared.scheduleReminder(preferences); notice = "Your backup has been restored." }
+            do { try await NotificationService.shared.setReminders(store.data.reminders); notice = "Your backup has been restored." }
             catch { store.data.preferences.reminderEnabled = false; notice = "Your backup has been restored without its reminder. \(error.localizedDescription)" }
         }
     }
@@ -139,7 +145,7 @@ struct SettingsView: View {
         let earlier = reminderTask
         reminderTask = Task {
             await earlier?.value
-            do { try await NotificationService.shared.scheduleReminder(store.data.preferences) }
+            do { try await NotificationService.shared.setReminders(store.data.reminders) }
             catch { store.data.preferences.reminderEnabled = false; notice = error.localizedDescription }
         }
     }

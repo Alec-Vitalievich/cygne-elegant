@@ -19,7 +19,9 @@ struct PetalStretchApp: App {
                     if phase == .active { session.backgroundChanged(false) }
                 }
                 .onAppear { _ = NotificationService.shared }
-                .task { await NotificationService.shared.restoreReminder(store.data.preferences) }
+                .task { await NotificationService.shared.restoreReminders(store.data.reminders) }
+                // The plan and routine names can change on any page.
+                .onChange(of: store.data.reminders) { _, reminders in Task { await NotificationService.shared.updateReminders(reminders) } }
         }
     }
 }

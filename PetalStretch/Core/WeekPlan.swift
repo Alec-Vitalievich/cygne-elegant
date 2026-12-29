@@ -57,6 +57,16 @@ extension SessionRecord {
 }
 
 extension AppData {
+    /// "Done 3 times, last on 12 Dec 2026". Nil before the first session that counts.
+    func doneText(_ routine: Routine, today: Date, calendar: Calendar) -> String? {
+        let dates = history.filter { $0.counts && $0.belongs(to: routine) }.map(\.date)
+        guard let last = dates.max() else { return nil }
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: today)
+        let day = calendar.isDate(last, inSameDayAs: today) ? "today"
+            : yesterday.map { calendar.isDate(last, inSameDayAs: $0) } == true ? "yesterday"
+            : "on " + last.formatted(date: .abbreviated, time: .omitted)
+        return dates.count == 1 ? "Done once, \(day)" : "Done \(dates.count) times, last \(day)"
+    }
     var flex: FlexibilityLog {
         get { flexibility ?? FlexibilityLog() }
         set { flexibility = newValue }

@@ -20,26 +20,43 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
     func permission() async throws -> Bool {
         try await center.requestAuthorization(options: [.alert, .sound])
     }
+    private var reminderWork: Task<Void, Never>?
     /// Earlier versions could show the reminder as on without setting it.
-    func reminderMissing(_ prefs: Preferences) async -> Bool {
-        guard prefs.reminderEnabled else { return false }
-        return !(await center.pendingNotificationRequests()).contains { $0.identifier == "petal.daily" }
+    func remindersMissing(_ reminders: [Reminder]) async -> Bool {
+        let pending = Set((await center.pendingNotificationRequests()).map(\.identifier))
+        return !reminders.allSatisfy { pending.contains($0.id) }
     }
-    /// Sets a missing reminder when the app opens. It never asks for permission: Settings does that.
-    func restoreReminder(_ prefs: Preferences) async {
-        guard await reminderMissing(prefs), await center.notificationSettings().authorizationStatus == .authorized else { return }
-        try? await scheduleReminder(prefs)
+    /// Sets missing reminders when the app opens.
+    func restoreReminders(_ reminders: [Reminder]) async {
+        if await remindersMissing(reminders) { await updateReminders(reminders) }
     }
-    func scheduleReminder(_ prefs: Preferences) async throws {
-        center.removePendingNotificationRequests(withIdentifiers: ["petal.daily"])
-        guard prefs.reminderEnabled else { return }
-        guard try await permission() else { throw StoreError.message("Notifications are disabled. Allow them in iPhone Settings to receive reminders.") }
-        let content = UNMutableNotificationContent()
-        content.title = "A little time for you 🌸"
-        content.body = "Your stretching routine is ready whenever you are."
-        content.sound = .default
-        let trigger = UNCalendarNotificationTrigger(dateMatching: DateComponents(hour: prefs.reminderHour, minute: prefs.reminderMinute), repeats: true)
-        try await center.add(UNNotificationRequest(identifier: "petal.daily", content: content, trigger: trigger))
+    /// Follows a change to the weekly plan. It never asks for permission: Settings does that.
+    func updateReminders(_ reminders: [Reminder]) async {
+        guard await center.notificationSettings().authorizationStatus == .authorized else { return }
+        try? await setReminders(reminders)
+    }
+    /// Replaces every reminder. Changes wait their turn, so the last one wins.
+    func setReminders(_ reminders: [Reminder]) async throws {
+        let earlier = reminderWork
+        let work = Task {
+            await earlier?.value
+            try await replaceReminders(with: reminders)
+        }
+        reminderWork = Task { _ = await work.result }
+        try await work.value
+    }
+    private func replaceReminders(with reminders: [Reminder]) async throws {
+        center.removePendingNotificationRequests(withIdentifiers: Reminder.allIDs)
+        guard !reminders.isEmpty else { return }
+        guard try await permission() else { throw StoreError.message("Notifications are disabled. Allow them in iPhone Settings to use reminders.") }
+        for reminder in reminders {
+            let content = UNMutableNotificationContent()
+            content.title = "A little time for you 🌸"
+            content.body = reminder.words
+            content.sound = .default
+            let trigger = UNCalendarNotificationTrigger(dateMatching: DateComponents(hour: reminder.hour, minute: reminder.minute, weekday: reminder.weekday), repeats: true)
+            try await center.add(UNNotificationRequest(identifier: reminder.id, content: content, trigger: trigger))
+        }
     }
     func cancelSession() {
         sessionGeneration += 1

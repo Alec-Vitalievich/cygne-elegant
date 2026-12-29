@@ -6,6 +6,8 @@ struct SessionPhase: Identifiable {
     var kind: Kind
     var title: String
     var seconds: Int
+    /// Added by the person during the session, and included in seconds.
+    var extraSeconds = 0
     var step: StretchStep?
     var side: String?
     var round: Int
@@ -78,6 +80,16 @@ struct SessionPlan {
         }
     }
 
+    /// Makes one hold longer and moves everything after it. Returns false when it would pass a limit.
+    mutating func extend(_ id: Int, by seconds: Int) -> Bool {
+        guard let index = phases.firstIndex(where: { $0.id == id }), phases[index].kind == .hold,
+              phases[index].seconds + seconds <= 900, Int(duration) + seconds <= 7200 else { return false }
+        phases[index].seconds += seconds
+        phases[index].extraSeconds += seconds
+        for later in phases.indices where later > index { phases[later].start += Double(seconds) }
+        return true
+    }
+
     func phase(at elapsed: TimeInterval) -> SessionPhase? {
         phases.first { elapsed >= $0.start && elapsed < $0.end }
     }
@@ -86,7 +98,7 @@ struct SessionPlan {
 /// Absolute deadlines prevent timer drift. Timer callbacks only refresh the view.
 /// Seeking changes the playhead without awarding practice time for skipped holds.
 struct SessionClock {
-    let plan: SessionPlan
+    private(set) var plan: SessionPlan
     private(set) var elapsed: TimeInterval = 0
     private(set) var isRunning = false
     private(set) var practicedSeconds: TimeInterval = 0
@@ -96,7 +108,7 @@ struct SessionClock {
     var finished: Bool { elapsed >= plan.duration }
     var phase: SessionPhase? { plan.phase(at: elapsed) }
     var completedHolds: Int {
-        plan.phases.filter { $0.kind == .hold && (heldByPhase[$0.id] ?? 0) >= Double($0.seconds) - 0.05 }.count
+        plan.phases.filter { $0.kind == .hold && (heldByPhase[$0.id] ?? 0) >= Double($0.seconds - $0.extraSeconds) - 0.05 }.count
     }
 
     init(plan: SessionPlan) { self.plan = plan }
@@ -114,6 +126,12 @@ struct SessionClock {
         }
         elapsed = next
         if finished { isRunning = false; self.anchor = nil; base = elapsed }
+    }
+    /// Only the stretch happening now can be made longer. Its usual length is still enough for a full hold.
+    @discardableResult mutating func holdLonger(by seconds: Int, at now: Date = Date()) -> Bool {
+        sample(at: now)
+        guard !finished, let phase, phase.kind == .hold else { return false }
+        return plan.extend(phase.id, by: seconds)
     }
     mutating func pause(at now: Date = Date()) {
         sample(at: now); isRunning = false; base = elapsed; anchor = nil
