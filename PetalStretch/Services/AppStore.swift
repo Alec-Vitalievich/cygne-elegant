@@ -40,12 +40,17 @@ final class AppStore: ObservableObject {
         recoverSession()
         AutoBackup.shared.use(.init(title: "Cygne Elegant backup") { [weak self] in
             guard let self, self.writesAllowed else { throw CocoaError(.fileReadCorruptFile) }
-            let backup = FullBackup(data: self.data.withoutPhotoFiles()), photos = self.photos
-            return { try backup.withPhotos(from: photos).file(sorted: true) }
+            let backup = FullBackup(data: self.data), photos = self.photos
+            return { try backup.automaticFile(from: photos) }
         })
     }
     /// There is something to lose, and it could be read.
-    var worthBackingUp: Bool { writesAllowed && !(data.history.isEmpty && data.flex.entries.isEmpty) }
+    var worthBackingUp: Bool {
+        writesAllowed && (!data.history.isEmpty || !data.flex.tracks.isEmpty || !data.plan.isEmpty
+            || !data.moves.isEmpty || data.routines.contains { routine in
+                !Catalog.templates.contains { $0.name == routine.name }
+            })
+    }
 
     // A session in progress is kept here, so practice time survives a crash or force quit.
     private static let unfinishedKey = "unfinishedSession"
@@ -55,22 +60,26 @@ final class AppStore: ObservableObject {
     }
     private func recoverSession() {
         guard writesAllowed, let bytes = UserDefaults.standard.data(forKey: Self.unfinishedKey) else { return }
-        Self.keepUnfinished(nil)
-        if let record = try? JSONDecoder().decode(SessionRecord.self, from: bytes) { addRecord(record) }
+        guard let record = try? JSONDecoder().decode(SessionRecord.self, from: bytes) else { return }
+        // A crash can also occur just after the file write, before clearing the checkpoint.
+        if data.history.contains(where: { $0.id == record.id }) { Self.keepUnfinished(nil) }
+        else { addRecord(record) }
     }
     func restore(_ backup: FullBackup) throws {
-        try backup.unpackPhotos(to: photos)
         let earlier = data.flex.photoIDs
-        if !writesAllowed {
-            // Keep the file that couldn’t be opened, and start a new one from the backup.
-            if FileManager.default.fileExists(atPath: fileURL.path) {
-                let kept = "petal-data unreadable \(Int(Date().timeIntervalSince1970)).json"
-                try FileManager.default.moveItem(at: fileURL, to: fileURL.deletingLastPathComponent().appendingPathComponent(kept))
+        try backup.restore(to: photos, stretches: stretchPhotos) { candidate in
+            if !writesAllowed, FileManager.default.fileExists(atPath: fileURL.path) {
+                let kept = "petal-data unreadable \(UUID().uuidString).json"
+                try FileManager.default.copyItem(at: fileURL, to: fileURL.deletingLastPathComponent().appendingPathComponent(kept))
             }
+            // Persist first. A failed write must throw back to the confirmation screen.
+            try JSONEncoder().encode(candidate.stored()).write(to: fileURL, options: .atomic)
+            data = candidate
             writesAllowed = true
+            Self.keepUnfinished(nil)
         }
-        data = backup.data
-        if save() { photos.remove(earlier.subtracting(data.flex.photoIDs)) }
+        stretchPhotos.keepOnly(data.photoFiles)
+        photos.remove(earlier.subtracting(data.flex.photoIDs))
     }
 
     @discardableResult func save() -> Bool {
@@ -83,6 +92,11 @@ final class AppStore: ObservableObject {
             }
             try JSONEncoder().encode(data.stored()).write(to: fileURL, options: .atomic)
             stretchPhotos.keepOnly(data.photoFiles)
+            if let bytes = UserDefaults.standard.data(forKey: Self.unfinishedKey),
+               let pending = try? JSONDecoder().decode(SessionRecord.self, from: bytes),
+               data.history.contains(where: { $0.id == pending.id }) {
+                Self.keepUnfinished(nil)
+            }
             return true
         }
         catch { errorMessage = "Changes could not be saved: \(error.localizedDescription)"; return false }
@@ -110,19 +124,23 @@ final class AppStore: ObservableObject {
     func setPlan(_ plan: [PlannedSession]) { data.plan = plan; save() }
     /// A new photo replaces the one the check-in had. Files are only deleted once nothing saved needs them.
     func saveCheckIn(_ entry: FlexEntry, newPhoto: Data?) throws {
-        guard writesAllowed else { save(); return }
         var entry = entry
         if let newPhoto {
             let id = UUID()
             try photos.save(newPhoto, as: id)
             entry.photo = id
         }
-        changeFlexibility { $0.save(entry) }
+        guard changeFlexibility({ $0.save(entry) }) else {
+            if newPhoto != nil, let id = entry.photo { photos.remove([id]) }
+            throw StoreError.message(errorMessage ?? "Your check-in could not be saved.")
+        }
     }
-    func changeFlexibility(_ change: (inout FlexibilityLog) -> Void) {
-        let earlier = data.flex.photoIDs
+    @discardableResult func changeFlexibility(_ change: (inout FlexibilityLog) -> Void) -> Bool {
+        let earlier = data.flexibility
         change(&data.flex)
-        if save() { photos.remove(earlier.subtracting(data.flex.photoIDs)) }
+        guard save() else { data.flexibility = earlier; return false }
+        if let earlier { photos.remove(earlier.photoIDs.subtracting(data.flex.photoIDs)) }
+        return true
     }
     func favorite(_ id: UUID) {
         guard let i = data.routines.firstIndex(where: { $0.id == id }) else { return }
@@ -130,7 +148,9 @@ final class AppStore: ObservableObject {
     }
     func addRecord(_ record: SessionRecord) {
         guard !data.history.contains(where: { $0.id == record.id }) else { return }
-        data.history.insert(record, at: 0); save()
+        Self.keepUnfinished(record)
+        data.history.insert(record, at: 0)
+        save()
     }
     func updateRecord(_ record: SessionRecord) {
         if let i = data.history.firstIndex(where: { $0.id == record.id }) { data.history[i] = record; save() }
@@ -162,7 +182,7 @@ final class AppStore: ObservableObject {
     }
     var weeklySessions: Int {
         let interval = Calendar.current.dateInterval(of: .weekOfYear, for: Date())
-        return data.history.filter { record in interval?.contains(record.date) == true && record.counts }.count
+        return interval.map { WeekPlan.sessions(data.history, in: $0).count } ?? 0
     }
     var streak: Int {
         practiceStreak(data.history, today: Date(), calendar: .current)
@@ -201,17 +221,8 @@ struct BackupDocument: FileDocument {
         backup = try JSONDecoder().decode(FullBackup.self, from: configuration.file.regularFileContents ?? Data())
     }
     func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
-        FileWrapper(regularFileWithContents: try backup.withPhotos(from: photos).file())
-    }
-}
-
-extension FullBackup {
-    func file(sorted: Bool = false) throws -> Data {
-        let encoder = JSONEncoder()
-        if sorted { encoder.outputFormatting = .sortedKeys }
-        let bytes = try encoder.encode(self)
-        guard bytes.count <= FileLimit.backup else { throw TransferError.issue("This backup is over 250 MB. Remove some photos and try again.") }
-        return bytes
+        if let photos { return FileWrapper(regularFileWithContents: try backup.automaticFile(from: photos)) }
+        return FileWrapper(regularFileWithContents: try backup.file())
     }
 }
 

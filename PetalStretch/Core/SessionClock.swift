@@ -13,7 +13,12 @@ struct SessionPhase: Identifiable {
     var round: Int
     var start: TimeInterval
     var end: TimeInterval { start + Double(seconds) }
-    var spokenTitle: String { side.map { "\(title), \($0) side" } ?? title }
+    var spokenTitle: String {
+        let move = step?.name ?? title
+        let next = side.map { "\(move), \($0) side" } ?? move
+        return kind == .hold ? next : "\(title) · Next \(next)"
+    }
+    var hasCountdown: Bool { seconds >= 5 }
 }
 
 struct PlannedHold: Identifiable {
@@ -80,13 +85,18 @@ struct SessionPlan {
         }
     }
 
+    func canExtend(_ id: Int, by seconds: Int) -> Bool {
+        // Phase IDs are assigned in order and stay fixed when later starts move.
+        guard seconds > 0, phases.indices.contains(id), phases[id].kind == .hold else { return false }
+        return seconds <= 900 - phases[id].seconds && seconds <= 7200 - Int(duration)
+    }
+
     /// Makes one hold longer and moves everything after it. Returns false when it would pass a limit.
     mutating func extend(_ id: Int, by seconds: Int) -> Bool {
-        guard let index = phases.firstIndex(where: { $0.id == id }), phases[index].kind == .hold,
-              phases[index].seconds + seconds <= 900, Int(duration) + seconds <= 7200 else { return false }
-        phases[index].seconds += seconds
-        phases[index].extraSeconds += seconds
-        for later in phases.indices where later > index { phases[later].start += Double(seconds) }
+        guard canExtend(id, by: seconds) else { return false }
+        phases[id].seconds += seconds
+        phases[id].extraSeconds += seconds
+        for later in phases.indices where later > id { phases[later].start += Double(seconds) }
         return true
     }
 
@@ -106,6 +116,8 @@ struct SessionClock {
     private var base: TimeInterval = 0
     private var anchor: Date?
     var finished: Bool { elapsed >= plan.duration }
+    // In particular, 29.6 seconds is still short of the 30-second weekly goal threshold.
+    var loggedSeconds: Int { Int(practicedSeconds + 0.000001) }
     var phase: SessionPhase? { plan.phase(at: elapsed) }
     var completedHolds: Int {
         plan.phases.filter { $0.kind == .hold && (heldByPhase[$0.id] ?? 0) >= Double($0.seconds - $0.extraSeconds) - 0.05 }.count
@@ -119,7 +131,7 @@ struct SessionClock {
     mutating func sample(at now: Date = Date()) {
         guard isRunning, let anchor else { return }
         let next = min(plan.duration, max(elapsed, base + now.timeIntervalSince(anchor)))
-        for phase in plan.phases where phase.kind == .hold {
+        for phase in plan.phases where phase.kind == .hold && phase.end > elapsed && phase.start < next {
             let delta = max(0, min(next, phase.end) - max(elapsed, phase.start))
             practicedSeconds += delta
             heldByPhase[phase.id, default: 0] += delta
@@ -129,13 +141,33 @@ struct SessionClock {
     }
     /// Only the stretch happening now can be made longer. Its usual length is still enough for a full hold.
     @discardableResult mutating func holdLonger(by seconds: Int, at now: Date = Date()) -> Bool {
+        let displayed = phase
         sample(at: now)
-        guard !finished, let phase, phase.kind == .hold else { return false }
+        // A delayed tap on one hold must never extend the next, even without a rest.
+        guard let phase, phase.kind == .hold,
+              displayed?.kind != .hold || displayed?.id == phase.id else { return false }
         return plan.extend(phase.id, by: seconds)
     }
     mutating func pause(at now: Date = Date()) {
         sample(at: now); isRunning = false; base = elapsed; anchor = nil
     }
+    enum Control { case skip, previous, restart }
+
+    /// A tap or media command can arrive after a boundary but before the next UI tick.
+    /// Sample first so we never seek backwards into an interval that already ended.
+    mutating func move(_ control: Control, at now: Date = Date()) {
+        sample(at: now)
+        guard let phase else { return }
+        let target: TimeInterval
+        switch control {
+        case .skip: target = phase.end
+        case .restart: target = phase.start
+        case .previous:
+            target = elapsed - phase.start > 3 || phase.id == 0 ? phase.start : plan.phases[phase.id - 1].start
+        }
+        seek(to: target, at: now)
+    }
+
     mutating func seek(to target: TimeInterval, at now: Date = Date()) {
         sample(at: now)
         elapsed = min(plan.duration, max(0, target)); base = elapsed

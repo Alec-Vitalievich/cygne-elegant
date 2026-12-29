@@ -75,3 +75,19 @@ extension AppData {
         return copy
     }
 }
+
+extension FullBackup {
+    /// Write both sets of photos before replacing the journal. Roll back only files
+    /// created for this restore, leaving the installed library usable on failure.
+    func restore(to photos: PhotoShelf, stretches: PhotoShelf, commit: (AppData) throws -> Void) throws {
+        try restore(to: photos) { candidate in
+            var filed = candidate.withoutPhotoFiles()
+            try filed.filePhotos(on: stretches)
+            do { try commit(filed) }
+            catch {
+                stretches.remove(filed.photoFiles)
+                throw error
+            }
+        }
+    }
+}

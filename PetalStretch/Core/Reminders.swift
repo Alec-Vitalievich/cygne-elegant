@@ -54,7 +54,10 @@ extension AppData {
                 return Reminder(weekday: weekday, hour: hour, minute: minute, words: "Planned for today: \(words).")
             }
             let forToday = planned.filter { $0.weekday == today }.compactMap { item in routines.first { $0.id == item.routineID } }
-            todayIsDone = !forToday.isEmpty && forToday.allSatisfy { routine in done.contains { $0.belongs(to: routine) } }
+            todayIsDone = !forToday.isEmpty && forToday.allSatisfy { routine in
+                let unique = routines.filter { $0.name == routine.name }.count == 1
+                return done.contains { $0.belongs(to: routine, uniqueName: unique) }
+            }
         }
         guard stillToCome && todayIsDone else { return weekly }
         // A repeating reminder can’t skip one day. The next four weeks stand in for it until the app is opened on another day.

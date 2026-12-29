@@ -22,3 +22,9 @@ Run **bash Scripts/check-on-mac.sh** in the unzipped folder for the model and ti
 17. Turn on the daily reminder and Only on days I’ve planned. Change the plan and a routine’s name, and check that the reminder comes on the right day with the right names. Turn it off and check that none come.
 18. Do the day’s planned routine before the reminder time. No reminder should come that day, and the one for the next planned day still should. Do the same without a plan.
 19. Finish a routine four times. Its page should offer longer holds. Try both answers. Check Where you’ve stretched under Progress with large text.
+
+## Checks for 2.10.1
+
+- On a spare installation, upgrade with saved moves, stretch photos, a weekly plan and dated check-in photos. Make a separate export first. Restore a copy after changing both kinds of photos and confirm both after relaunch. Verify that a file edited in Files survives the next backup.
+- Choose two consecutive five-second holds without a rest. Try adding time at the boundary, while paused, and with the background tone on. Check speech, Lock Screen alerts, total practice time and body areas.
+- Plan two routines with the same name. Only the one practiced should get credit. Check the reminder after both are done and the five-second progression offer after four eligible sessions.
