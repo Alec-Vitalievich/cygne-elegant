@@ -387,10 +387,12 @@ struct FlexEntryEditor: View {
                         if let newPhoto, let image = UIImage(data: newPhoto) {
                             Image(uiImage: image).resizable().scaledToFit().frame(maxWidth: .infinity, maxHeight: 280).accessibilityLabel("Your photo")
                         } else if let photo = entry.photo { ShelfPhoto(id: photo, points: 280, fit: true).frame(height: 280).accessibilityLabel("Your photo") }
+                        let hasPhoto = newPhoto != nil || entry.photo != nil
+                        let photoLabel = loadingPhoto ? "Loading photo…" : hasPhoto ? "Choose another photo" : "Choose a photo"
                         PhotosPicker(selection: $selectedPhoto, matching: .images, photoLibrary: .shared()) {
-                            Label(loadingPhoto ? "Loading photo…" : newPhoto == nil && entry.photo == nil ? "Choose a photo" : "Choose another photo", systemImage: "photo")
+                            Label(photoLabel, systemImage: "photo")
                         }.disabled(loadingPhoto)
-                        if newPhoto != nil || entry.photo != nil { Button("Remove photo", role: .destructive) { newPhoto = nil; entry.photo = nil; selectedPhoto = nil } }
+                        if hasPhoto { Button("Remove photo", role: .destructive) { newPhoto = nil; entry.photo = nil; selectedPhoto = nil } }
                     } header: { Text("Photo") } footer: { Text("The same spot, angle and distance make photos easier to compare. Photos stay in the app and its backups.") }
                     Section {
                         DatePicker("Date", selection: $entry.date, in: ...max(Date(), original.date), displayedComponents: .date)
@@ -412,13 +414,16 @@ struct FlexEntryEditor: View {
                 Task { @MainActor in
                     defer { loadingPhoto = false }
                     do {
-                        guard let data = try await photo.loadTransferable(type: Data.self), data.count <= 25_000_000 else { throw StoreError.message("Choose a smaller, supported image.") }
+                        let data = try await photo.loadTransferable(type: Data.self)
+                        // Remove photo can clear the selection while iCloud is still downloading.
+                        guard selectedPhoto == photo else { return }
+                        guard let data, data.count <= 25_000_000 else { throw StoreError.message("Choose a smaller, supported image.") }
                         newPhoto = try CueImageImporter.jpeg(from: data)
                         // A date chosen by hand stays.
                         if let taken = CueImageImporter.dateTaken(data), taken <= Date(), entry.date == original.date || entry.date == dateFromPhoto, isNew {
                             entry.date = taken; dateFromPhoto = taken
                         }
-                    } catch { self.error = error.localizedDescription }
+                    } catch { if selectedPhoto == photo { self.error = error.localizedDescription } }
                 }
             }
             .alert("Your check-in", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) { Button("OK") { error = nil } } message: { Text(error ?? "") }
