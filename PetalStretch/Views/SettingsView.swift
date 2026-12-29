@@ -39,7 +39,7 @@ struct SettingsView: View {
                     Toggle("Background tone & media controls (optional)", isOn: $store.data.preferences.ambient)
                     Text("Off by default: stretches are quiet between transition cues. Enable this only if you want a continuous audible tone and lock-screen media controls.")
                     Text("On: a soft audible background tone plays throughout the session. Cues are part of that track, and the lock-screen media controls let you pause, resume or skip. Use your iPhone’s volume controls.")
-                    Text("Off: the timer catches up when you reopen the app. Background transitions use local notifications, which can be delayed or silenced by iOS, Focus or notification settings. Up to 58 upcoming transitions plus the finish alert are queued.")
+                    Text("Off: the timer catches up when you reopen the app. Background transitions use local notifications, which can be delayed or silenced by iOS, Focus or notification settings. Up to 50 upcoming transitions plus the finish alert are queued.")
                     Text("Spoken names and haptics are provided while the app is visible. Calls or disconnected headphones pause audio sessions. Force-quitting the app stops audio.")
                 } header: { Text("When the screen is locked") } footer: { Text("This uses the standard media panel, not a separate Lock Screen widget or Live Activity.") }
                 .font(.subheadline)
@@ -53,7 +53,7 @@ struct SettingsView: View {
                 } header: { Text("Make a little space") } footer: {
                     Text(store.data.preferences.remindOnPlannedDays == true && store.data.plan.isEmpty
                          ? "Your week has no plan yet, so the reminder comes every day. Tap Plan your week on the Routines page to choose days."
-                         : "On planned days, the reminder says which routines you chose. Changes take effect straight away.")
+                         : "On planned days, the reminder says which routines you chose. It stays away on a day you’ve already done them. Changes take effect straight away.")
                 }
                 Section {
                     Button { exportFile = .backup(BackupDocument(store.data, photos: store.photos)); exporting = true } label: { Label("Back up everything", systemImage: "externaldrive") }
@@ -66,12 +66,7 @@ struct SettingsView: View {
                 } header: { Text("Automatic backups") }
                 Section {
                     Button { exportFile = .routines(RoutineDocument(routines: store.data.routines, savedMoves: store.data.moves)); exporting = true } label: { Label("Export routines & moves", systemImage: "square.and.arrow.up") }.disabled(store.data.routines.isEmpty && store.data.moves.isEmpty)
-                    Button {
-                        do { exportFile = .routines(try RoutineDocument(petalRoutines: store.data.routines)); exporting = true }
-                        catch { notice = error.localizedDescription }
-                    } label: { Label("Export for Petal Stretch", systemImage: "arrow.up.doc") }
-                    .disabled(store.data.routines.isEmpty)
-                    Text("Importing routines adds copies. Use the regular export to keep saved moves and illustrations. Petal Stretch receives routines only, with grouped sides as labelled steps and newer poses as custom moves. Neither format includes your journal, flexibility check-ins, plan or settings, so they’re safe to share.").font(.caption).foregroundStyle(Petal.muted)
+                    Text("Someone else can import this file as copies. It holds your routines and saved moves with their photos, notes and links, but not your journal, flexibility check-ins, plan or settings.").font(.caption).foregroundStyle(Petal.muted)
                 } header: { Text("Share routines") }
                 BariStoreUpdates()
                 Section("About Cygne Élégant") {

@@ -107,7 +107,7 @@ legacy.version = 1
 legacy.preferences.ambient = true
 legacy.preferences.haptics = true
 legacy.migrateToCurrentVersion()
-expect(legacy.version == 5 && !legacy.preferences.ambient && !legacy.preferences.haptics, "Existing installs migrate to quiet mode")
+expect(legacy.version == AppData.currentVersion && !legacy.preferences.ambient && !legacy.preferences.haptics, "Existing installs migrate to quiet mode")
 expect(legacy.routines == original.routines && legacy.history[0].id == original.history[0].id, "Migration preserves routines and history")
 legacy.preferences.ambient = true
 legacy.preferences.haptics = true
@@ -117,7 +117,7 @@ var previousVersion = original
 previousVersion.version = 2
 previousVersion.preferences.ambient = true
 previousVersion.migrateToCurrentVersion()
-expect(previousVersion.version == 5 && previousVersion.preferences.ambient, "Version 2 upgrades preserve explicit sound preferences")
+expect(previousVersion.version == AppData.currentVersion && previousVersion.preferences.ambient, "Version 2 upgrades preserve explicit sound preferences")
 expect(Catalog.suggestion(for: "seated hamstring stretch")?.pose == .seatedHamstring, "Specific name beats generic hamstring suggestion")
 expect(Catalog.suggestion(for: "reclined butterfly stretch")?.pose == .reclinedButterfly, "Specific butterfly illustration")
 expect(WebLink.url("www.youtube.com/watch?v=abcdefghijk")?.scheme == "https", "Normalize pasted scheme-less link")
@@ -206,15 +206,6 @@ expect(Catalog.suggestion(for: "Forward lunge")?.pose == .forwardLunge, "Keep th
 expect(Catalog.suggestion(for: "reverse quad stretch")?.pose == .reverseQuad, "Match the rear quad lunge")
 expect(Catalog.suggestion(for: "bridge with straightened knees")?.pose == .straightBridge, "Find straight bridge")
 expect(Catalog.suggestion(for: "bridge with bent knees")?.pose == .bentBridge, "Find bent bridge")
-let petal = try RoutineArchive.forPetalStretch([duo, routine])
-expect(petal.version == 2 && petal.savedMoves == nil, "Original Petal Stretch header")
-expect(petal.routines[0].steps.map(\.name) == labels, "Export preserves staggered group order")
-expect(petal.routines[0].steps.allSatisfy { !$0.bothSides && $0.pose == .custom }, "Old app recognises every converted step")
-expect(petal.routines[0].totalSeconds == duo.totalSeconds && petal.routines[0].validationError == nil, "Legacy duration and validation")
-expect(petal.routines[1] == routine, "Existing compatible routine remains unchanged")
-let oldBytes = try JSONEncoder().encode(petal)
-let petalImport = try RoutineArchive.readTransfer(oldBytes)
-expect(petalImport.routines.map(\.totalSeconds) == [duo.totalSeconds, routine.totalSeconds], "Import both routines")
 let v1Bytes = try JSONEncoder().encode(RoutineArchive(version: 1, routines: [legacyRoutine]))
 let v1Import = try RoutineArchive.readTransfer(v1Bytes)
 expect(v1Import.routines.first == legacyRoutine, "Accept legacy v1")
@@ -224,14 +215,11 @@ let updatedArt = overridden.matchingArtwork()
 expect(updatedArt.pose == .foldLunge && updatedArt.instructions == "My cue" && updatedArt.photoData == overridden.photoData && updatedArt.seconds == 50, "Keep user cues and timer")
 var v4 = AppData(version: 4, routines: [Routine(steps: [overridden])])
 v4.migrateToCurrentVersion()
-expect(v4.version == 5 && v4.routines.first?.steps.first == updatedArt, "Upgrade existing illustration")
-var invalidTransfer = petal
+expect(v4.version == AppData.currentVersion && v4.routines.first?.steps.first == updatedArt, "Upgrade existing illustration")
+var invalidTransfer = backup
 invalidTransfer.version = 99
 let futureBytes = try JSONEncoder().encode(invalidTransfer)
 expect((try? RoutineArchive.readTransfer(futureBytes)) == nil, "Reject unsupported transfer versions")
-let oversized = Routine(steps: (0..<51).map { _ in StretchStep(seconds: 5, bothSides: true) }, groupSides: true)
-expect((try? RoutineArchive.forPetalStretch([oversized])) == nil, "Never truncate large grouped sequences")
-
 var everything = notebook
 everything.history = original.history
 everything.preferences.weeklyGoal = 5
@@ -252,7 +240,7 @@ expect((try? ImportedFile.read(JSONEncoder().encode(FullBackup(data: damaged))))
 var olderBackup = everything
 olderBackup.version = 3
 let upgraded = try olderBackup.checked()
-expect(upgraded.version == 5, "Upgrade data from an older version")
+expect(upgraded.version == AppData.currentVersion, "Upgrade data from an older version")
 expect((try? ImportedFile.read(Data("{}".utf8))) == nil, "Reject unrelated files")
 for wrong in ["{}", "{\"format\":\"Other.backup\",\"items\":[]}", "{\"format\":\"CygneElegant.backup\",\"version\":1}", "not json"] {
     do { _ = try ImportedFile.read(Data(wrong.utf8)); expect(false, "Reject \(wrong)") }
@@ -540,4 +528,5 @@ if let fixture = CommandLine.arguments.dropFirst().first {
 BackupTests.run()
 try FlexibilityTests.run()
 try SessionExtrasTests.run()
+try StretchPhotoTests.run()
 print("PASS: \(checks) assertions covering timers, library, migration, exports, audio, the practice calendar, flexibility and the weekly plan.")

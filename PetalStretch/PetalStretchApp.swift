@@ -16,7 +16,11 @@ struct PetalStretchApp: App {
                 .modifier(AutoBackups(worthKeeping: store.worthBackingUp && !session.active))
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .background { session.backgroundChanged(true); store.save() }
-                    if phase == .active { session.backgroundChanged(false) }
+                    if phase == .active {
+                        session.backgroundChanged(false)
+                        // Puts back the weekly reminder that a finished day replaced.
+                        Task { await NotificationService.shared.restoreReminders(store.data.reminders) }
+                    }
                 }
                 .onAppear { _ = NotificationService.shared }
                 .task { await NotificationService.shared.restoreReminders(store.data.reminders) }

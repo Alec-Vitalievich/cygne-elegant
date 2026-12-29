@@ -29,13 +29,16 @@ struct RoutineDetailView: View {
                         }
                         TimingPills(routine: routine)
                         Button { session.start(routine, store: store) } label: { Label(session.active ? "Return to session" : "Begin stretching", systemImage: "play.fill") }.buttonStyle(PetalButtonStyle())
-                        if !session.active { FitTimeCard(routine: routine) }
+                        if !session.active {
+                            if let longer = store.data.readyForLonger(routine) { LongerHoldsCard(routine: routine, longer: longer) }
+                            FitTimeCard(routine: routine)
+                        }
                         SectionTitle(title: "Your flow", subtitle: "\(routine.prepareSeconds)s to settle in · \(countText(routine.roundHolds.count, "hold")) per round")
                         FlowRows(routine: routine) { visualCue = $0 }
                     }.padding(22)
                 }.background(Petal.background)
                     .sheet(isPresented: $edit) { RoutineEditor(routine: routine) }
-                    .fileExporter(isPresented: $exporting, document: exportFile, contentType: .json, defaultFilename: exportFile?.archive.version == 2 ? "Petal-Stretch-Routine" : "Cygne-Elegant-Routine") { result in if case .failure(let error) = result { store.errorMessage = error.localizedDescription } }
+                    .fileExporter(isPresented: $exporting, document: exportFile, contentType: .json, defaultFilename: "Cygne-Elegant-Routine") { result in if case .failure(let error) = result { store.errorMessage = error.localizedDescription } }
             } else { ContentUnavailableView("Routine removed", systemImage: "leaf") }
         }
         .navigationBarTitleDisplayMode(.inline)
@@ -48,11 +51,6 @@ struct RoutineDetailView: View {
                     Button("Duplicate", systemImage: "plus.square.on.square") { if let routine { store.upsert(routine.duplicated()) } }
                     Button("Export routine", systemImage: "square.and.arrow.up") {
                         if let routine { exportFile = RoutineDocument(routines: [routine]); exporting = true }
-                    }
-                    Button("Export for Petal Stretch", systemImage: "arrow.up.doc") {
-                        guard let routine else { return }
-                        do { exportFile = try RoutineDocument(petalRoutines: [routine]); exporting = true }
-                        catch { store.errorMessage = error.localizedDescription }
                     }
                     Button("Delete routine", systemImage: "trash", role: .destructive) { confirmDelete = true }
                 } label: { Image(systemName: "ellipsis.circle") }
@@ -101,5 +99,23 @@ struct FlowRows: View {
                 PoseArt(pose: step.pose, photo: step.photoData, mirrored: hold.side == "Right").frame(width: 64, height: 70)
             }.petalCard()
         }
+    }
+}
+
+/// Offered after a few complete sessions, so holds can grow slowly. Nothing changes without a tap.
+@MainActor
+struct LongerHoldsCard: View {
+    let routine: Routine
+    let longer: Routine
+    @EnvironmentObject private var store: AppStore
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Ready for a little longer?").font(.headline).foregroundStyle(Petal.ink)
+            Text("You’ve finished this routine a few times now. You could stay \(Routine.growth) seconds longer in each stretch, from \(routine.holdTimesText) to \(longer.holdTimesText).")
+                .font(.subheadline).foregroundStyle(Petal.muted).fixedSize(horizontal: false, vertical: true)
+            Button { store.upsert(longer) } label: { Label("Hold \(Routine.growth) seconds longer", systemImage: "plus") }.buttonStyle(PetalButtonStyle(secondary: true))
+            Button { store.keepHolds(routine) } label: { Text("Not yet").font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle()) }
+                .buttonStyle(.plain).foregroundStyle(Petal.rose)
+        }.frame(maxWidth: .infinity, alignment: .leading).petalCard()
     }
 }

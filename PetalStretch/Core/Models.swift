@@ -72,7 +72,10 @@ struct StretchStep: Identifiable, Codable, Equatable {
     var area: BodyArea = .fullBody
     var pose: Pose = .custom
     var instructions = ""
-    var photoData: Data?
+    /// A new photo has no file yet. Set photoFile after this, not before.
+    var photoData: Data? { didSet { photoFile = nil } }
+    /// Where the photo is kept on this iPhone. Exports and backups carry the photo itself.
+    var photoFile: UUID?
     var visualCues: [VisualCue]?
     func freshCopy() -> StretchStep {
         var copy = self
@@ -97,6 +100,8 @@ struct Routine: Identifiable, Codable, Equatable {
     var createdAt = Date()
     // Missing on older routines, which always switched after each move.
     var groupSides: Bool?
+    /// When the hold times last changed, or longer ones were turned down. Missing before version 2.10.
+    var holdsSince: Date?
     var grouped: Bool {
         get { groupSides == true }
         set { groupSides = newValue }
@@ -174,6 +179,8 @@ struct SessionRecord: Identifiable, Codable {
     var fittedSeconds: Int?
     // Missing on entries from before version 2.8.
     var routineID: UUID?
+    /// Seconds in each body area, by its name. Missing on entries from before version 2.10.
+    var areaSeconds: [String: Int]?
     var fittedText: String? {
         guard let fittedSeconds, fittedSeconds > 0 else { return nil }
         return durationText(fittedSeconds) + " version"
@@ -184,7 +191,8 @@ struct SessionRecord: Identifiable, Codable {
 }
 
 struct AppData: Codable {
-    var version = 5
+    static let currentVersion = 6
+    var version = AppData.currentVersion
     var routines: [Routine]
     var history: [SessionRecord] = []
     var preferences = Preferences()
@@ -205,11 +213,13 @@ struct AppData: Codable {
 
     /// One-time migration also fixes the tone for people who already installed v1.
     mutating func migrateToCurrentVersion() {
-        guard version < 5 else { return }
         if version == 1 { preferences.ambient = false; preferences.haptics = false }
-        routines = routines.map { $0.matchingArtwork() }
-        savedMoves = savedMoves?.map { $0.matchingArtwork() }
-        version = 5
+        if version < 5 {
+            routines = routines.map { $0.matchingArtwork() }
+            savedMoves = savedMoves?.map { $0.matchingArtwork() }
+        }
+        // Version 6 keeps stretch photos in their own files, which AppStore writes.
+        version = AppData.currentVersion
     }
 }
 

@@ -1,3 +1,13 @@
+# Cygne Élégant 2.10.0
+
+Room to grow, and a reminder that knows when you’re done.
+
+- After you’ve finished a routine four times, its page offers **Hold 5 seconds longer** for each stretch, up to two minutes. Tap **Not yet** to be asked again after four more. Nothing changes unless you say so.
+- **Progress** shows which parts of your body you’ve stretched in the last 28 days, counted from this version on.
+- The daily reminder stays away once you’ve done that day’s stretching.
+- Photos on your stretches are kept in files of their own, so saving stays quick as you add more. Your photos and backups come along.
+- **Export for Petal Stretch** and the note about the halo in the player are gone. Files from Petal Stretch still open.
+
 # Cygne Élégant 2.9.0
 
 More flows to try, and more say while you stretch.

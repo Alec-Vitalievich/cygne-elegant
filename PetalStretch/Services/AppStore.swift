@@ -6,20 +6,32 @@ final class AppStore: ObservableObject {
     @Published var data: AppData
     @Published var errorMessage: String?
     private let fileURL: URL
+    /// Flexibility photos. Stretch photos have a shelf of their own.
     let photos: PhotoShelf
+    private let stretchPhotos: PhotoShelf
     private var writesAllowed = true
 
     init() {
         let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("PetalStretch", isDirectory: true)
         fileURL = folder.appendingPathComponent("petal-data.json")
         photos = PhotoShelf(folder: folder.appendingPathComponent("Flexibility", isDirectory: true))
+        stretchPhotos = PhotoShelf(folder: folder.appendingPathComponent("Stretches", isDirectory: true))
         data = AppData(routines: Catalog.templates)
+        let earlierCopy = folder.appendingPathComponent("petal-data before 2.10.json")
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             if FileManager.default.fileExists(atPath: fileURL.path) {
                 let decoded = try JSONDecoder().decode(AppData.self, from: Data(contentsOf: fileURL))
                 data = try decoded.checked()
-                if decoded.version < data.version { try JSONEncoder().encode(data).write(to: fileURL, options: .atomic) }
+                data.loadPhotos(from: stretchPhotos)
+                if decoded.version < data.version {
+                    // Photos move out of the main file here. The old file is kept until the new one has opened well.
+                    if data.hasStretchPhotos, !FileManager.default.fileExists(atPath: earlierCopy.path) {
+                        try? FileManager.default.copyItem(at: fileURL, to: earlierCopy)
+                    }
+                    // If this fails, the old file is still there and the next save tries again.
+                    save()
+                } else if !data.missesPhotos { try? FileManager.default.removeItem(at: earlierCopy) }
             }
         } catch {
             writesAllowed = false
@@ -28,7 +40,7 @@ final class AppStore: ObservableObject {
         recoverSession()
         AutoBackup.shared.use(.init(title: "Cygne Elegant backup") { [weak self] in
             guard let self, self.writesAllowed else { throw CocoaError(.fileReadCorruptFile) }
-            let backup = FullBackup(data: self.data), photos = self.photos
+            let backup = FullBackup(data: self.data.withoutPhotoFiles()), photos = self.photos
             return { try backup.withPhotos(from: photos).file(sorted: true) }
         })
     }
@@ -63,12 +75,25 @@ final class AppStore: ObservableObject {
 
     @discardableResult func save() -> Bool {
         guard writesAllowed else { errorMessage = "Saving is disabled to protect the existing data file. Close the app and resolve the file error before editing."; return false }
-        do { try JSONEncoder().encode(data).write(to: fileURL, options: .atomic); return true }
+        do {
+            if data.hasUnfiledPhotos(on: stretchPhotos) {
+                var filed = data
+                try filed.filePhotos(on: stretchPhotos)
+                data = filed
+            }
+            try JSONEncoder().encode(data.stored()).write(to: fileURL, options: .atomic)
+            stretchPhotos.keepOnly(data.photoFiles)
+            return true
+        }
         catch { errorMessage = "Changes could not be saved: \(error.localizedDescription)"; return false }
     }
     func upsert(_ routine: Routine) {
         guard routine.validationError == nil else { errorMessage = routine.validationError; return }
-        if let index = data.routines.firstIndex(where: { $0.id == routine.id }) { data.routines[index] = routine }
+        if let index = data.routines.firstIndex(where: { $0.id == routine.id }) {
+            var updated = routine
+            if routine.steps.map(\.seconds) != data.routines[index].steps.map(\.seconds) { updated.holdsSince = Date() }
+            data.routines[index] = updated
+        }
         else { data.routines.append(routine) }
         save()
     }
@@ -76,6 +101,11 @@ final class AppStore: ObservableObject {
         data.routines.removeAll { $0.id == routine.id }
         if data.weeklyPlan != nil { data.plan = data.cleanedPlan() }
         save()
+    }
+    /// Asks about longer holds again after a few more sessions.
+    func keepHolds(_ routine: Routine) {
+        guard let index = data.routines.firstIndex(where: { $0.id == routine.id }) else { return }
+        data.routines[index].holdsSince = Date(); save()
     }
     func setPlan(_ plan: [PlannedSession]) { data.plan = plan; save() }
     /// A new photo replaces the one the check-in had. Files are only deleted once nothing saved needs them.
@@ -148,10 +178,7 @@ struct RoutineDocument: FileDocument {
     static var readableContentTypes: [UTType] { [.json] }
     let archive: RoutineArchive
     init(routines: [Routine], savedMoves: [StretchStep]? = nil) {
-        archive = RoutineArchive(routines: routines, savedMoves: savedMoves)
-    }
-    init(petalRoutines: [Routine]) throws {
-        archive = try RoutineArchive.forPetalStretch(petalRoutines)
+        archive = RoutineArchive(routines: routines.map { $0.withoutPhotoFiles() }, savedMoves: savedMoves?.map { $0.withoutPhotoFile() })
     }
     init(configuration: ReadConfiguration) throws {
         archive = try RoutineArchive.readTransfer(configuration.file.regularFileContents ?? Data())
@@ -169,7 +196,7 @@ struct BackupDocument: FileDocument {
     static var readableContentTypes: [UTType] { [.json] }
     let backup: FullBackup
     private var photos: PhotoShelf?
-    init(_ data: AppData, photos: PhotoShelf) { backup = FullBackup(data: data); self.photos = photos }
+    init(_ data: AppData, photos: PhotoShelf) { backup = FullBackup(data: data.withoutPhotoFiles()); self.photos = photos }
     init(configuration: ReadConfiguration) throws {
         backup = try JSONDecoder().decode(FullBackup.self, from: configuration.file.regularFileContents ?? Data())
     }
@@ -201,7 +228,7 @@ enum SettingsExport: FileDocument {
     }
     var filename: String {
         switch self {
-        case .routines(let file): return file.archive.version == 2 ? "Petal-Stretch-Routines" : "Cygne-Elegant-Routines"
+        case .routines: return "Cygne-Elegant-Routines"
         case .backup: return "Cygne-Elegant-Backup"
         }
     }

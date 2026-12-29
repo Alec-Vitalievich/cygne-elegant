@@ -1,4 +1,4 @@
-# Cygne Élégant · 2.9.0
+# Cygne Élégant · 2.10.0
 
 Open **START-HERE.html** for the illustrated update guide and side-order preview. The target and project are still called PetalStretch. The iPhone display name is **Cygne Élégant**. The project targets iOS 17 or later. No third-party dependencies are needed.
 
@@ -7,7 +7,6 @@ Open **START-HERE.html** for the illustrated update guide and side-order preview
 Keep your existing installation until you have checked your data. Save a JSON backup before updating. Reuse the same signing team and bundle identifier. The app keeps the original PetalStretch storage path.
 
 - **Petal Stretch to Cygne** — In Petal Stretch, choose **Settings → Export all routines** and save to Files. In Cygne Élégant use **Settings → Restore or import a file**, choose the file and confirm. Skip this if an in-place update already shows your routines. Import adds new copies.
-- **Cygne to Petal Stretch** — Use **Export for Petal Stretch** in Settings or on the routine’s menu. In Petal Stretch, choose **Settings → Import routines**. New poses appear as custom moves in Petal Stretch. Side groups become separate left/right steps in the original order where necessary. Large transfers must fit the older app’s limits of 100 steps per routine, 200 routines and 50 MB. Saved moves, history and preferences are excluded.
 - **Automatic backups** — Turn these on in **Settings** and pick a folder, such as one in iCloud Drive. A copy is saved there when you leave the app, once an hour at most, and the last seven days are kept. Restore one the same way as any backup.
 - **To a new iPhone** — Use **Settings → Back up everything**, then **Restore or import a file** on the new phone. The backup includes routines, the weekly plan, moves, photos, flexibility check-ins, the journal and settings. Restoring replaces the data in the app.
 - **Cygne to Cygne** — Use **Export routines & moves** to share a library. It does not include journal entries, flexibility check-ins, the weekly plan or preferences.
@@ -25,6 +24,10 @@ Open a routine and choose your minutes under **Fit my time**. Use the plus and m
 - Holds go no lower than 10 seconds and at most double, up to 2 minutes, unless you set a shorter or longer time yourself. Up to two extra rounds can be added.
 - If a routine can’t be that short or that long, the app says so and offers its shortest or longest version.
 - Your saved routine never changes. The journal records the holds and time you actually did, with the length of the version you started. Sessions from before version 2.4 don’t have that note.
+
+## Longer holds
+
+When you’ve finished a routine four times, its page offers to hold each stretch 5 seconds longer, up to two minutes. **Hold 5 seconds longer** changes the saved routine. **Not yet** asks again after four more sessions. It doesn’t ask when one of the last four felt uncomfortable, and sessions made with **Fit my time** don’t count.
 
 ## Colours and fonts
 
@@ -48,6 +51,10 @@ Open **Progress** and scroll to **Your journal**. The arrows move between months
 
 When you look at an earlier month, the journal shows that month’s sessions. **Show all entries** brings back the rest.
 
+## Where you’ve stretched
+
+**Progress** adds up the time in each body area over the last 28 days, without rests. The area is the one set in the stretch’s details. Sessions from before version 2.10 didn’t record it.
+
 ## Your flexibility
 
 Open **Progress** and find **Your flexibility**. Choose something to track, such as front splits, or name your own.
@@ -63,7 +70,7 @@ Open **Progress** and find **Your flexibility**. Choose something to track, such
 
 Tap **Plan your week** on the Routines page and add routines to the days you’d like. The plan repeats every week. A routine is ticked off when you’ve done at least 30 seconds of it on that day. Missed days aren’t marked. Changing the plan doesn’t change your weekly intention unless you ask it to.
 
-With the daily reminder on, **Settings → Only on days I’ve planned** keeps it to those days and names the routines. It still comes if you’ve already done them that day. Without a plan it comes every day.
+With the daily reminder on, **Settings → Only on days I’ve planned** keeps it to those days and names the routines. Without a plan it comes every day. Either way, it stays away once you’ve done that day’s stretching. After that, open the app at least once every four weeks to keep the reminder for that weekday.
 
 ## Voice and illustrations
 
@@ -84,6 +91,6 @@ Discover contains all 47 illustrated moves. Forward fold lunge is the kneeling h
 
 ## Project details
 
-The original data path and archive identifier remain in place. This version reads earlier routine files and upgrades local data to version 5. Export format 3 stores optional saved moves and side grouping. An older build may not read the new data. Background behaviour and sound controls are described in Settings.
+The original data path and archive identifier remain in place. This version reads earlier routine files and upgrades local data to version 6. Photos on stretches are kept as files beside it. Export format 3 stores optional saved moves and side grouping. An older build may not read the new data. Background behaviour and sound controls are described in Settings.
 
 The new icon was redrawn from the swan sketch. This release adds 17 illustrated moves to the original 30. Both ends of the leg swing are shown. Ballet 48pt Regular is included with its licence in PetalStretch/Resources/OFL.txt. The project generator is only for source maintenance and regenerates project settings, including the default bundle identifier.

@@ -21,10 +21,10 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         try await center.requestAuthorization(options: [.alert, .sound])
     }
     private var reminderWork: Task<Void, Never>?
-    /// Earlier versions could show the reminder as on without setting it.
+    /// Whether the reminders that are waiting differ from the ones asked for.
     func remindersMissing(_ reminders: [Reminder]) async -> Bool {
-        let pending = Set((await center.pendingNotificationRequests()).map(\.identifier))
-        return !reminders.allSatisfy { pending.contains($0.id) }
+        let waiting = await center.pendingNotificationRequests().filter { $0.identifier.hasPrefix(Reminder.prefix) }
+        return Set(waiting.map { $0.content.userInfo["summary"] as? String }) != Set(reminders.map(\.summary))
     }
     /// Sets missing reminders when the app opens.
     func restoreReminders(_ reminders: [Reminder]) async {
@@ -46,7 +46,8 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         try await work.value
     }
     private func replaceReminders(with reminders: [Reminder]) async throws {
-        center.removePendingNotificationRequests(withIdentifiers: Reminder.allIDs)
+        let waiting = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(Reminder.prefix) }
+        center.removePendingNotificationRequests(withIdentifiers: waiting)
         guard !reminders.isEmpty else { return }
         guard try await permission() else { throw StoreError.message("Notifications are disabled. Allow them in iPhone Settings to use reminders.") }
         for reminder in reminders {
@@ -54,7 +55,8 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
             content.title = "A little time for you 🌸"
             content.body = reminder.words
             content.sound = .default
-            let trigger = UNCalendarNotificationTrigger(dateMatching: DateComponents(hour: reminder.hour, minute: reminder.minute, weekday: reminder.weekday), repeats: true)
+            content.userInfo = ["summary": reminder.summary]
+            let trigger = UNCalendarNotificationTrigger(dateMatching: reminder.time, repeats: reminder.repeats)
             try await center.add(UNNotificationRequest(identifier: reminder.id, content: content, trigger: trigger))
         }
     }
@@ -74,8 +76,9 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         let status = await center.notificationSettings().authorizationStatus
         guard status != .notDetermined && status != .denied else { return }
         let remaining = plan.phases.filter { $0.end > elapsed + 0.5 }
+        // An iPhone keeps 64 at most, and the reminders need up to 11 of them.
         // Reserve the last slot for completion, even for a very long routine.
-        let selected = Array(remaining.dropLast().prefix(58)) + Array(remaining.suffix(1))
+        let selected = Array(remaining.dropLast().prefix(50)) + Array(remaining.suffix(1))
         for (index, phase) in selected.enumerated() {
             guard generation == sessionGeneration else { return }
             let next = plan.phases.first { $0.id == phase.id + 1 }
