@@ -31,7 +31,7 @@ enum AudioTrackRenderer {
             for phase in plan.phases {
                 let end = Int(phase.end)
                 bells.insert(end - 1)
-                if preferences.countdown && phase.seconds >= 5 { ticks.insert(end - 3); ticks.insert(end - 2); ticks.insert(end - 1) }
+                if preferences.countdown && phase.hasCountdown { ticks.insert(end - 3); ticks.insert(end - 2); ticks.insert(end - 1) }
             }
         }
         var cache: [Int: Data] = [:]

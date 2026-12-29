@@ -128,7 +128,10 @@ struct StretchEditor: View {
                             Button { step.pose = suggestion.pose } label: { Label("Use \(suggestion.pose.title) illustration", systemImage: "sparkles") }
                         }
                         Picker("Illustration", selection: $step.pose) { ForEach(Pose.allCases) { Text($0.title).tag($0) } }
-                        PhotosPicker(selection: $selectedPhoto, matching: .images, photoLibrary: .shared()) { Label(loadingPhoto ? "Loading photo…" : "Choose your own photo", systemImage: "photo") }.disabled(loadingPhoto)
+                        let photoLabel = loadingPhoto ? "Loading photo…" : "Choose your own photo"
+                        PhotosPicker(selection: $selectedPhoto, matching: .images, photoLibrary: .shared()) {
+                            Label(photoLabel, systemImage: "photo")
+                        }.disabled(loadingPhoto)
                         if step.photoData != nil { Button("Remove photo", role: .destructive) { step.photoData = nil; selectedPhoto = nil } }
                     } header: { Text("A visual reminder") } footer: { Text("Photos take priority over illustrations. Drawings are simplified pose reminders, not exact demonstrations of technique. A custom name is never used to invent a new pose.") }
                     Section {
@@ -170,9 +173,12 @@ struct StretchEditor: View {
                 Task { @MainActor in
                     defer { loadingPhoto = false }
                     do {
-                        guard let data = try await photo.loadTransferable(type: Data.self), data.count <= 25_000_000 else { throw StoreError.message("Choose a smaller, supported image.") }
+                        let data = try await photo.loadTransferable(type: Data.self)
+                        // Remove photo can clear the selection while iCloud is still downloading.
+                        guard selectedPhoto == photo else { return }
+                        guard let data, data.count <= 25_000_000 else { throw StoreError.message("Choose a smaller, supported image.") }
                         step.photoData = try CueImageImporter.jpeg(from: data)
-                    } catch { self.error = error.localizedDescription }
+                    } catch { if selectedPhoto == photo { self.error = error.localizedDescription } }
                 }
             }
             .sheet(item: $editingCue) { cue in
