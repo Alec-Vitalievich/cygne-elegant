@@ -1,3 +1,13 @@
+# Cygne Élégant 2.10.1
+
+Steadier backups, timing and voice cues.
+
+- Automatic backups never overwrite or delete a file that was changed outside the app. They wait if a check-in photo can’t be read.
+- A restore that fails leaves your current data and photos as they were. A session is kept if the app closes before it’s saved.
+- A late tap on **Hold 15 seconds longer** never lengthens the next stretch. In short rests the voice says less, so it isn’t cut off.
+- Weekly plans and routine summaries count sessions the same way. Two routines with the same name are no longer mixed up.
+- Removing a photo while a new one loads now keeps it removed.
+
 # Cygne Élégant 2.10.0
 
 Room to grow, and a reminder that knows when you’re done.

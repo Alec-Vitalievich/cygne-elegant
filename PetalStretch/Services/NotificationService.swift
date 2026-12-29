@@ -21,14 +21,13 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         try await center.requestAuthorization(options: [.alert, .sound])
     }
     private var reminderWork: Task<Void, Never>?
-    /// Whether the reminders that are waiting differ from the ones asked for.
-    func remindersMissing(_ reminders: [Reminder]) async -> Bool {
+    /// The app can close after saving an edit but before replacing the scheduled requests.
+    func remindersNeedUpdate(_ reminders: [Reminder]) async -> Bool {
         let waiting = await center.pendingNotificationRequests().filter { $0.identifier.hasPrefix(Reminder.prefix) }
         return Set(waiting.map { $0.content.userInfo["summary"] as? String }) != Set(reminders.map(\.summary))
     }
-    /// Sets missing reminders when the app opens.
     func restoreReminders(_ reminders: [Reminder]) async {
-        if await remindersMissing(reminders) { await updateReminders(reminders) }
+        if await remindersNeedUpdate(reminders) { await updateReminders(reminders) }
     }
     /// Follows a change to the weekly plan. It never asks for permission: Settings does that.
     func updateReminders(_ reminders: [Reminder]) async {

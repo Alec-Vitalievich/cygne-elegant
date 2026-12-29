@@ -19,8 +19,8 @@ extension AppData {
     /// The longer version, once the routine was finished a few times with its own hold times
     /// and none of the latest sessions felt uncomfortable.
     func readyForLonger(_ routine: Routine) -> Routine? {
-        let done = history.filter {
-            $0.counts && $0.complete && $0.fittedSeconds == nil && $0.belongs(to: routine) && $0.date > routine.holdsSince ?? .distantPast
+        let done = sessions(of: routine).filter {
+            $0.complete && $0.fittedSeconds == nil && $0.date > routine.holdsSince ?? .distantPast
         }.sorted { $0.date > $1.date }.prefix(Self.sessionsBeforeLonger)
         guard done.count == Self.sessionsBeforeLonger, !done.contains(where: { $0.feeling == "Uncomfortable" }) else { return nil }
         return routine.grown

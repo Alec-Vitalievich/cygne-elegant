@@ -44,9 +44,11 @@ struct RootView: View {
     @ViewBuilder private var sessionBar: some View {
         if session.active && !session.isPresented {
             Button { session.isPresented = true } label: {
-                HStack { Image(systemName: "play.circle.fill"); Text(session.phase?.title ?? "Preparing your session"); Spacer(); Text(clockText(session.remaining)).monospacedDigit() }
+                HStack { Image(systemName: "play.circle.fill"); Text(session.phase?.spokenTitle ?? "Preparing your session"); Spacer(); Text(clockText(session.remaining)).monospacedDigit() }
                     .font(.subheadline.weight(.semibold)).padding().foregroundStyle(.white).background(Petal.roseFill, ignoresSafeAreaEdges: [])
             }
+            .accessibilityLabel("Open session, \(session.phase?.spokenTitle ?? "Preparing")")
+            .accessibilityValue("\(session.remaining) seconds remaining, \(session.clock?.isRunning == true ? "running" : "paused")")
         } else if session.result != nil && !session.isPresented {
             Button { session.isPresented = true } label: {
                 HStack { Image(systemName: "checkmark.circle.fill"); Text("Session finished"); Spacer(); Text("See summary") }

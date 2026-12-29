@@ -7,9 +7,10 @@ final class GuideVoice: NSObject, AVAudioPlayerDelegate {
     private let speech = AVSpeechSynthesizer()
     private var players: [AVAudioPlayer] = []
 
-    func say(_ words: [String], preferences: Preferences, iPhoneVoice: AVSpeechSynthesisVoice?) {
+    func say(_ words: [String], preferences: Preferences, iPhoneVoice: AVSpeechSynthesisVoice?, remaining: TimeInterval? = nil) {
         stop()
-        if preferences.usesRecordedVoice && play(words, speed: preferences.speechRate) { return }
+        guard !words.isEmpty else { return }
+        if preferences.usesRecordedVoice && play(words, speed: preferences.speechRate, remaining: remaining) { return }
         guard let iPhoneVoice else { return }
         speech.speak(EnglishVoice.utterance(words.joined(separator: " "), voice: iPhoneVoice, rate: preferences.speechRate))
     }
@@ -21,13 +22,16 @@ final class GuideVoice: NSObject, AVAudioPlayerDelegate {
     }
 
     /// Plays the clips one after the other. Says nothing and returns false unless every clip is there.
-    private func play(_ words: [String], speed: Double?) -> Bool {
+    private func play(_ words: [String], speed: Double?, remaining: TimeInterval?) -> Bool {
         let clips = words.compactMap { text in
             Bundle.main.url(forResource: SpokenCue.clip(text), withExtension: "m4a", subdirectory: "Voice").flatMap { try? AVAudioPlayer(contentsOf: $0) }
         }
         guard let first = clips.first, clips.count == words.count else { return false }
-        // The middle of the speed setting plays the recording as it is.
-        let rate = min(1.2, max(0.8, (speed ?? 0.45) / 0.45))
+        if let remaining, words.count > 1,
+           !SpokenCue.fits(durations: clips.map(\.duration), speed: speed, remaining: remaining) {
+            return play(["Rest."], speed: speed, remaining: remaining)
+        }
+        let rate = SpokenCue.playbackRate(speed)
         for clip in clips {
             clip.enableRate = true
             clip.rate = Float(rate)

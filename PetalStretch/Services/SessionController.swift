@@ -64,7 +64,7 @@ final class SessionController: ObservableObject {
         clock = SessionClock(plan: SessionPlan(routine: routine)); isPresented = true
         preparing = true
         buildTask = Task { [weak self] in
-            guard let self, let plan = self.clock?.plan else { return }
+            guard !Task.isCancelled, let self, let plan = self.clock?.plan else { return }
             if self.prefs.ambient {
                 let preferences = self.prefs
                 self.renderTask = Task.detached(priority: .userInitiated) { try AudioTrackRenderer.render(plan: plan, preferences: preferences) }
@@ -84,7 +84,7 @@ final class SessionController: ObservableObject {
             self.preparing = false
             self.installCommands()
             self.resume()
-            self.timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in Task { @MainActor in self?.tick() } }
+            self.timer = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in Task { @MainActor in self?.tick() } }
             if let timer = self.timer { RunLoop.main.add(timer, forMode: .common) }
             if !self.prefs.ambient { self.askForAlerts() }
         }
@@ -110,7 +110,7 @@ final class SessionController: ObservableObject {
         try audio.setActive(true)
     }
     func resume() {
-        guard clock != nil, !preparing else { return }
+        guard clock?.isRunning == false, clock?.finished == false, !preparing else { return }
         if pausedByAudio { pausedByAudio = false; message = nil }
         do { try activateAudio() }
         catch { message = "Audio is unavailable: \(error.localizedDescription)" }
@@ -119,33 +119,31 @@ final class SessionController: ObservableObject {
         announcePhase(force: true); updateNowPlaying(); scheduleBackgroundAlertsIfNeeded()
     }
     func pause() {
-        clock?.pause(); player?.pause(); guide.stop()
+        clock?.pause(); player?.pause(); cue?.stop(); guide.stop()
         UIApplication.shared.isIdleTimerDisabled = false
         NotificationService.shared.cancelSession(); updateNowPlaying(); keepProgress()
     }
     private func pauseForAudio(_ reason: String) { pause(); message = reason; pausedByAudio = true }
     func toggle() { clock?.isRunning == true ? pause() : resume() }
-    func skip() {
-        guard let phase else { return }; seek(phase.end)
-    }
-    func previous() {
-        clock?.sample()
-        guard let clock, let phase else { return }
-        let target = clock.elapsed - phase.start > 3 ? phase.start : (clock.plan.phases.first { $0.id == phase.id - 1 }?.start ?? 0)
-        seek(target)
-    }
     static let longerBy = 15
     /// The background tone is one recording with its cues already in place, so its holds can’t change.
-    var canHoldLonger: Bool { phase?.kind == .hold && player == nil }
-    func holdLonger() {
-        guard canHoldLonger, clock?.holdLonger(by: Self.longerBy) == true else { return }
+    var canHoldLonger: Bool {
+        guard !preparing, player == nil, let clock, let phase = clock.phase else { return false }
+        return clock.plan.canExtend(phase.id, by: Self.longerBy)
+    }
+    func holdLonger(phaseID: Int) {
+        guard phase?.id == phaseID, canHoldLonger, clock?.holdLonger(by: Self.longerBy) == true else { return }
         lastCountdown = nil
         scheduleBackgroundAlertsIfNeeded()
     }
-    func restartPhase() { if let phase { seek(phase.start) } }
-    private func seek(_ time: TimeInterval) {
-        clock?.seek(to: time); player?.currentTime = time
-        lastCountdown = nil; guide.stop()
+    func skip() { move(.skip) }
+    func previous() { move(.previous) }
+    func restartPhase() { move(.restart) }
+    private func move(_ control: SessionClock.Control) {
+        guard !preparing, clock != nil else { return }
+        clock?.move(control)
+        player?.currentTime = clock?.elapsed ?? 0
+        lastCountdown = nil; cue?.stop(); guide.stop()
         if clock?.finished == true { finish(completed: true) }
         else { announcePhase(force: true); updateNowPlaying(); scheduleBackgroundAlertsIfNeeded() }
     }
@@ -160,7 +158,7 @@ final class SessionController: ObservableObject {
         announcePhase(force: false)
         // If the app stops suddenly, only the last few seconds are lost.
         if let clock, clock.practicedSeconds - keptSeconds >= 5 { keepProgress() }
-        if !prefs.ambient && !isInBackground && prefs.beeps && prefs.countdown && remaining <= 3 && remaining > 0 && lastCountdown != remaining {
+        if !prefs.ambient && !isInBackground && prefs.beeps && prefs.countdown && phase?.hasCountdown == true && remaining <= 3 && remaining > 0 && lastCountdown != remaining {
             lastCountdown = remaining; playCue()
         }
     }
@@ -171,7 +169,10 @@ final class SessionController: ObservableObject {
         guard clock?.isRunning == true else { return }
         if !isInBackground && changed && prefs.haptics { UINotificationFeedbackGenerator().notificationOccurred(.success) }
         if !prefs.ambient && !isInBackground && changed && prefs.beeps { playCue() }
-        if prefs.voice && !isInBackground { guide.say(SpokenCue.words(for: phase), preferences: prefs, iPhoneVoice: iPhoneVoice) }
+        if prefs.voice && !isInBackground, let clock {
+            let left = phase.end - clock.elapsed
+            guide.say(SpokenCue.words(for: phase, remaining: left), preferences: prefs, iPhoneVoice: iPhoneVoice, remaining: left)
+        }
         updateNowPlaying()
     }
     private func playCue() {
@@ -180,7 +181,7 @@ final class SessionController: ObservableObject {
     }
     private func record(_ clock: SessionClock, finished: Bool) -> SessionRecord {
         var sampled = clock; sampled.pause()
-        return SessionRecord(id: sessionID, routineName: sampled.plan.routine.name, practicedSeconds: Int(sampled.practicedSeconds.rounded()), completedHolds: sampled.completedHolds, totalHolds: sampled.plan.holdCount, finished: finished, fittedSeconds: fittedSeconds, routineID: sampled.plan.routine.id, areaSeconds: sampled.areaSeconds)
+        return SessionRecord(id: sessionID, routineName: sampled.plan.routine.name, practicedSeconds: sampled.loggedSeconds, completedHolds: sampled.completedHolds, totalHolds: sampled.plan.holdCount, finished: finished, fittedSeconds: fittedSeconds, routineID: sampled.plan.routine.id, areaSeconds: sampled.areaSeconds)
     }
     private func keepProgress() {
         guard let clock else { return }
@@ -202,7 +203,6 @@ final class SessionController: ObservableObject {
         buildTask?.cancel(); renderTask?.cancel(); timer?.invalidate(); timer = nil
         player?.stop(); player = nil; cue?.stop(); guide.stop()
         if let trackURL { try? FileManager.default.removeItem(at: trackURL); self.trackURL = nil }
-        AppStore.keepUnfinished(nil)
         NotificationService.shared.cancelSession(); UIApplication.shared.isIdleTimerDisabled = false
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
         for (command, target) in commands { command.removeTarget(target) }; commands = []
@@ -217,11 +217,18 @@ final class SessionController: ObservableObject {
     }
     private func scheduleBackgroundAlertsIfNeeded() {
         clock?.sample()
-        guard isInBackground, !prefs.ambient, let clock, clock.isRunning else { return }
+        guard isInBackground, !prefs.ambient, clock?.isRunning == true else { return }
+        let requested = sessionID
         Task {
-            guard self.isInBackground, self.clock?.isRunning == true, !self.prefs.ambient else { return }
+            guard requested == self.sessionID, self.isInBackground, !self.prefs.ambient else { return }
+            self.clock?.sample()
+            guard let clock = self.clock, clock.isRunning else { return }
             do { try await NotificationService.shared.scheduleSession(plan: clock.plan, elapsed: clock.elapsed, sounds: prefs.beeps) }
-            catch { self.message = "Background alerts could not be scheduled. \(error.localizedDescription)" }
+            catch {
+                if requested == self.sessionID && self.clock?.isRunning == true {
+                    self.message = "Background alerts could not be scheduled. \(error.localizedDescription)"
+                }
+            }
         }
     }
     private func installCommands() {

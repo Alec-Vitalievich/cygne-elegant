@@ -1,5 +1,23 @@
 # Checks on your Mac and iPhone
 
+The portable suite also runs with `bash Scripts/run-core-tests.sh` on Linux with Swift installed.
+
+## Backup, timer and plan regressions
+
+Use a spare installation and a disposable Files folder. Keep a separate export of anything you need.
+
+- In Settings, turn on automatic backups and make a copy. Change the file in Files, keeping the same name. Tap **Back up now** with unchanged app data. Check that a separate backup appears and that the changed file stays intact.
+- Restore a backup with a different version of a check-in photo. Check the photo and plan again after relaunch. Confirm that an older incomplete backup shows a missing-photo warning before replacement. A failed restore must leave the current journal and photos intact.
+- Run Lunge duet as in step 2 below. Try pause, skip and restart around a boundary, then resume. Listen for overlapping cues with a four-second rest, the slowest recorded voice and a long move name. Try headphones and the Lock Screen controls. Check the current side and remaining time with VoiceOver.
+- Check the journal, weekly goal and plan with a session just under 30 seconds and another of 30 seconds. For two identically named routines, only the recorded routine ID should get credit. Older sessions without an ID still count toward the goal but cannot distinguish two routines of the same name.
+
+- With two adjacent five-second holds and no rest, tap **Hold 15 seconds longer** just as the first hold ends. A tap on the first hold must never extend the second. Try the final allowed extension near 15 minutes and check the button disappears at the limit.
+- Back up and restore a completed planned routine with **Only on days I’ve planned** on. Rename the routine, then relaunch. Check the progress summary, tick and reminder wording. Try a starter flow without adding it and verify the library stays unchanged.
+
+- In a saved move and in a flexibility check-in, replace an existing photo with an iCloud photo. Tap **Remove photo** while it loads. Check that the removed image stays gone and that the check-in date stays unchanged.
+
+## Full device checks
+
 Run **bash Scripts/check-on-mac.sh** in the unzipped folder for the model and timer tests followed by a simulator build. Swift syntax and project resources were checked during preparation. Xcode compilation and physical-device behaviour still need verification.
 
 1. Install over the prior version using the same signing team and identifier. Verify the swan icon, app name, existing history, favourites, saved photos and previous settings. Existing routines should still switch sides after each move.

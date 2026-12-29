@@ -103,6 +103,13 @@ extension AppData {
             throw TransferError.issue("The saved moves could not be validated.")
         }
         var copy = self
+        // One odd journal entry shouldn’t lock the whole app, so it is put right instead. A day is far above the session limit.
+        var recordIDs = Set<UUID>()
+        copy.history = history.filter { recordIDs.insert($0.id).inserted }.map { record in
+            var record = record
+            record.practicedSeconds = min(86_400, max(0, record.practicedSeconds))
+            return record
+        }
         copy.migrateToCurrentVersion()
         copy.flexibility = flexibility?.cleaned()
         if weeklyPlan != nil { copy.plan = cleanedPlan() }

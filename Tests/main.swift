@@ -525,6 +525,148 @@ if let fixture = CommandLine.arguments.dropFirst().first {
     let importedFixture = try RoutineArchive.readTransfer(Data(contentsOf: URL(fileURLWithPath: fixture)))
     expect(importedFixture.routines.first?.totalSeconds == 22, "Read original Petal Stretch sample export")
 }
+// Commands are resolved at the instant of the tap, even if the UI is a tick behind.
+func checkLateControls() {
+    var clock = SessionClock(plan: duetPlan)
+    clock.resume(at: time(0))
+    clock.sample(at: time(2.95))
+    clock.move(.skip, at: time(3.15))
+    near(clock.elapsed, 8, "Skip after preparation advances the current hold")
+    near(clock.practicedSeconds, 0.15, "Only the fraction actually held counts")
+    expect(clock.phase?.kind == .rest && clock.phase?.step?.name == "Reverse lunge", "Grouped next move survives a delayed skip")
+    expect(clock.phase?.spokenTitle == "Breathe & change · Next Reverse lunge, Left side", "The next side is attached to the move")
+    expect(clock.phase?.hasCountdown == false, "A two-second rest has no competing countdown")
+    clock.pause(at: time(3.2))
+    clock.move(.skip, at: time(50))
+    expect(!clock.isRunning && clock.phase?.title == "Reverse lunge", "Seeking while paused stays silent and paused")
+    clock.move(.previous, at: time(60))
+    near(clock.elapsed, 8, "Previous interval returns to rest")
+    clock.resume(at: time(100))
+    clock.move(.restart, at: time(102.1))
+    near(clock.elapsed, 10, "Restart resolves the new hold at a boundary")
+    clock.move(.previous, at: time(110.1))
+    near(clock.elapsed, 15, "Previous resolves the preceding rest in grouped order")
+    clock.move(.skip, at: time(300))
+    expect(clock.finished && !clock.isRunning, "A delayed command cannot revive a finished session")
+
+    var threshold = SessionClock(plan: SessionPlan(routine: Routine(steps: [StretchStep(seconds: 30)], prepareSeconds: 0)))
+    threshold.resume(at: time(0))
+    threshold.sample(at: time(29.65))
+    expect(threshold.loggedSeconds == 29, "Do not round a short session up to a weekly goal")
+    threshold.sample(at: time(30))
+    expect(threshold.loggedSeconds == 30, "Thirty real seconds count")
+
+    let rest = SessionPlan(routine: slowerDuo).phases[2]
+    expect(SpokenCue.words(for: rest, remaining: 2) == ["Rest."], "A resumed rest uses only the time left")
+    expect(SpokenCue.words(for: rest, remaining: 0.2).isEmpty, "Do not start a stale phrase")
+    expect(!SpokenCue.fits(durations: [1, 2.79], speed: 0.36, remaining: 4), "Slow, long cue needs a shorter alternative")
+    expect(SpokenCue.fits(durations: [1, 2.79], speed: 0.45, remaining: 4), "Normal speed fits")
+    for grouped in [true, false] {
+        var edited = divided
+        edited.grouped = grouped
+        edited.steps.swapAt(0, 1)
+        edited.restSeconds = 6
+        let timeline = SessionPlan(routine: edited)
+        for phase in timeline.phases where phase.kind == .rest {
+            let next = timeline.phases[phase.id + 1]
+            expect(SpokenCue.words(for: phase).last == SpokenCue.words(for: next).first, "Next cue matches hold after reordering, across groups and rounds")
+        }
+    }
+}
+checkLateControls()
+
+func checkExtendedPractice() throws {
+    let pair = Routine(name: "Pair", steps: [StretchStep(name: "A", seconds: 5), StretchStep(name: "B", seconds: 5)],
+                       prepareSeconds: 0, restSeconds: 0)
+    var late = SessionClock(plan: SessionPlan(routine: pair))
+    late.resume(at: time(0))
+    late.sample(at: time(4.9))
+    expect(!late.holdLonger(by: 15, at: time(5.04)), "A delayed tap on A cannot extend B")
+    expect(late.phase?.title == "B" && late.plan.duration == 10 && late.completedHolds == 1, "Resolve the boundary without changing the plan")
+    var limited = SessionPlan(routine: pair)
+    for amount in [0, -1, Int.max] {
+        expect(!limited.extend(0, by: amount) && limited.duration == 10, "Invalid extensions leave both holds untouched")
+    }
+    expect(limited.extend(0, by: 880) && limited.canExtend(0, by: 15), "The last legal extension is available")
+    expect(limited.extend(0, by: 15) && !limited.canExtend(0, by: 15), "Hide the action once the limit is reached")
+
+    var clock = SessionClock(plan: SessionPlan(routine: pair))
+    clock.resume(at: time(0))
+    expect(clock.holdLonger(by: 15, at: time(2)), "Add time while running")
+    clock.pause(at: time(4))
+    expect(clock.holdLonger(by: 15, at: time(95)) && !clock.isRunning, "Add time while paused")
+    clock.resume(at: time(104))
+    clock.sample(at: time(129.9))
+    expect(clock.loggedSeconds == 29 && clock.completedHolds == 1, "Only actual practice counts towards the weekly goal")
+    clock.sample(at: time(135))
+    expect(clock.phase?.title == "B" && clock.phase?.start == 35, "The next cue moves by both extensions")
+    clock.sample(at: time(140))
+    expect(clock.finished && clock.loggedSeconds == 40 && clock.completedHolds == 2, "No duplicate credit or pause time")
+    expect(clock.plan.routine == pair && pair.totalSeconds == 10, "Extensions do not edit the saved routine")
+
+    let monday = moment(2026, 9, 28, in: utc)
+    var data = AppData(routines: [pair])
+    data.plan = [PlannedSession(weekday: 2, routineID: pair.id)]
+    data.preferences.reminderEnabled = true
+    data.preferences.remindOnPlannedDays = true
+    data.history = [SessionRecord(routineName: pair.name, date: monday, practicedSeconds: clock.loggedSeconds,
+                                  completedHolds: clock.completedHolds, totalHolds: clock.plan.holdCount, finished: true, routineID: pair.id)]
+    let shelf = PhotoShelf(folder: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+    let bytes = try FullBackup(data: data).automaticFile(from: shelf)
+    guard case .backup(let backup) = try ImportedFile.read(bytes) else { fatalError("Expected full backup") }
+    var restored = AppData(routines: [])
+    try backup.restore(to: shelf) { restored = $0 }
+    expect(restored.history.first?.practicedSeconds == 40 && restored.routines.first?.totalSeconds == 10, "Restore actual time and original routine separately")
+    expect(restored.reminders.map(\.id) == ["petal.daily.2"], "Planned-only reminders survive automatic backup")
+    let saved = restored.reminders[0]
+    func matches(_ reminder: Reminder) -> Bool { reminder.summary == saved.summary }
+    expect(matches(saved), "A matching scheduled reminder can stay in place")
+    restored.preferences.reminderMinute = 15
+    expect(!matches(restored.reminders[0]), "A time change must replace a reminder with the same ID")
+    restored.preferences.reminderMinute = saved.minute
+    restored.routines[0].name = "New name"
+    expect(!matches(restored.reminders[0]), "A stale routine name must also be replaced on relaunch")
+    expect(restored.reminders.map(\.words) == ["Planned for today: New name."], "Plan reminders follow a rename")
+    expect(WeekPlan.days(restored, today: monday, calendar: utc).first(where: \.isToday)?.isDone == true, "The planned day stays complete")
+    expect(restored.doneText(restored.routines[0], today: monday, calendar: utc) == "Done once, today", "The renamed routine has one completion")
+}
+try checkExtendedPractice()
+
+func checkWeeklyProgress() throws {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "Australia/Adelaide")!
+    calendar.firstWeekday = 2
+    let monday = calendar.date(from: DateComponents(year: 2026, month: 9, day: 28))!
+    let week = calendar.dateInterval(of: .weekOfYear, for: monday)!
+    var twin = duo.duplicated()
+    twin.name = duo.name
+    var state = AppData(routines: [duo, twin])
+    state.plan = state.routines.map { PlannedSession(weekday: 2, routineID: $0.id) }
+    var old = practice(monday, 30)
+    old.routineName = duo.name
+    state.history = [old, practice(week.end, 30), practice(monday - 1, 30), practice(week.end - 1, 29)]
+    expect(WeekPlan.sessions(state.history, in: week).map(\.id) == [old.id], "Next Monday is excluded, even across daylight saving")
+    func done() -> [Bool] { WeekPlan.days(state, today: monday, calendar: calendar)[0].items.map(\.done) }
+    expect(done() == [false, false], "Ambiguous older entry cannot check off two routines")
+    func summary(_ routine: Routine) -> String? { state.doneText(routine, today: monday, calendar: calendar) }
+    expect(summary(duo) == nil && summary(twin) == nil, "The routine summaries also exclude ambiguous older sessions")
+    state.routines.removeLast()
+    expect(done() == [true] && summary(duo) == "Done once, today", "A unique name still matches an older journal entry")
+    state.routines.append(twin)
+    state.history[0].routineID = twin.id
+    state.history[0].routineName = "Earlier name"
+    expect(done() == [false, true], "Stable IDs win after a rename")
+    expect(summary(duo) == nil && summary(twin) == "Done once, today", "Only the matching routine summary gets credit")
+    func repaired() -> [SessionRecord] { (try? state.checked().history) ?? [] }
+    state.history.append(old)
+    expect(repaired().count == state.history.count - 1, "A repeated journal entry is dropped")
+    state.history.removeLast()
+    state.history[0].practicedSeconds = Int.max
+    expect(repaired()[0].practicedSeconds == 86_400, "A corrupt total cannot overflow Progress")
+    state.history[0].practicedSeconds = -1
+    expect(repaired()[0].practicedSeconds == 0, "Negative journal times become zero")
+}
+try checkWeeklyProgress()
 BackupTests.run()
 try FlexibilityTests.run()
 try SessionExtrasTests.run()
