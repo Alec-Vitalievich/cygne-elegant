@@ -20,6 +20,7 @@ class Base: XCTestCase {
     }
     func tab(_ name: String) { see(app.tabBars.buttons[name]).tap() }
     func flip(_ name: String) { let s = app.switches[name].firstMatch; reach(s); s.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap() }
+    func skipBackup() { let b = app.alerts.buttons["Not now"]; if b.waitForExistence(timeout: 8) { b.tap() } }
     func allow() { let ok = springboard.buttons["Allow"]; if ok.waitForExistence(timeout: 5) { ok.tap() } }
     /// Seconds on the timer now.
     var left: Int {
@@ -52,13 +53,13 @@ final class A_Previous: Base {
 final class B_New: Base {
     func test1_upgrade() {
         app.launch()
-        see(words("1 / 3 this week")); see(words("Your week")); shot("home-after-update")
+        see(words("1 / 3 this week")); see(words("Your week")); skipBackup(); shot("home-after-update")
         reach(button("Morning softness")); button("Morning softness").tap()
         see(words("Done once, today")); shot("routine-done-once")
     }
     func test2_discover() {
         app.launch(); tab("Discover")
-        see(button("Morning softness")); shot("discover")
+        see(button("Toward front splits")); shot("discover")
         let search = see(app.searchFields.firstMatch); search.tap(); search.typeText("splits\n")
         see(button("Toward front splits")); XCTAssertFalse(button("Before bed").exists); shot("discover-search")
         button("Toward front splits").tap()
@@ -95,30 +96,35 @@ final class B_New: Base {
         app.launch(); tab("Settings")
         flip("Background tone & media controls (optional)")
         flip("Daily reminder"); allow(); sleep(1)
-        flip("Only on days I’ve planned"); sleep(1); app.swipeUp(velocity: .slow); shot("reminder-settings")
+        flip("Only on days I’ve planned"); sleep(1); shot("reminder-settings")
         XCTAssertEqual(app.switches["Daily reminder"].firstMatch.value as? String, "1")
+        XCTAssertEqual(app.switches["Only on days I’ve planned"].firstMatch.value as? String, "1")
         tab("Discover"); see(button("Toward front splits")).tap(); see(button("Try it now")).tap()
         see(words("STRETCH"), 45); sleep(1); XCTAssertFalse(longer.exists); shot("player-with-tone")
         app.buttons["End session"].tap(); see(app.alerts.buttons["End & save time practised"]).tap()
         reach(button("Save & finish")); button("Save & finish").tap()
-        tab("Settings"); app.swipeDown(); app.swipeDown(); app.swipeDown(); flip("Background tone & media controls (optional)"); sleep(1)
+        tab("Settings"); for _ in 0..<5 { app.swipeDown() }; flip("Background tone & media controls (optional)"); sleep(1)
     }
 }
 
 /// The plan and time were set by the script, a few minutes ahead.
 final class C_Reminder: Base {
     func test1() {
-        app.launch(); sleep(3); XCUIDevice.shared.press(.home)
+        app.launch(); see(words("Your week")); skipBackup(); sleep(3); XCUIDevice.shared.press(.home)
         let banner = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Planned for today: After ballet'")).firstMatch
-        XCTAssertTrue(banner.waitForExistence(timeout: 280), "No reminder came"); shot("reminder")
+        if banner.waitForExistence(timeout: 280) { shot("reminder"); return }
+        // It may have come and gone between two looks.
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.005)).press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.9)))
+        sleep(2); shot("notification-centre")
+        XCTAssertTrue(banner.exists, "No reminder came")
     }
 }
 
 final class D_Looks: Base {
     func look(_ name: String, _ arguments: [String]) {
-        app.launchArguments = arguments; app.launch(); shot(name + "-home")
+        app.launchArguments = arguments; app.launch(); see(app.tabBars.buttons["Discover"]); skipBackup(); shot(name + "-home")
         tab("Discover"); let flow = button("Toward front splits"); see(flow); sleep(1); shot(name + "-discover")
-        for _ in 0..<6 where !flow.isHittable { app.swipeUp(velocity: .slow) }
+        reach(flow)
         shot(name + "-row"); flow.tap()
         see(words("Toward front splits")); sleep(1); shot(name + "-flow")
         reach(button("Try it now")); button("Try it now").tap()

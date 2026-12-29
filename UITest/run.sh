@@ -16,7 +16,7 @@ x=next((x for x in p if x["name"].endswith(("17","16"))),p[0]);print(r,x["name"]
 xcrun simctl boot "$SIM"; xcrun simctl bootstatus "$SIM" -b > /dev/null
 run() { xcodebuild test-without-building -project UITest/Flow.xcodeproj -scheme FlowTests -destination "id=$SIM" -derivedDataPath /tmp/dd-ui -resultBundlePath "/tmp/$1.xcresult" -only-testing:"FlowTests/$1" > "$OUT/$1.log" 2>&1 || fail=1
   grep -E "Test Case.*(passed|failed)|error:" "$OUT/$1.log" | sort -u | tee -a "$OUT/summary.txt"
-  xcrun xcresulttool export attachments --path "/tmp/$1.xcresult" --output-path "$OUT/$1" > /dev/null; }
+  xcrun xcresulttool export attachments --path "/tmp/$1.xcresult" --output-path "$OUT/$1" > /dev/null; find "$OUT/$1" -type f ! -name "*.png" ! -name manifest.json -delete; }
 data() { echo "$(xcrun simctl get_app_container "$SIM" $B data)/Library/Application Support/PetalStretch/petal-data.json"; }
 xcrun simctl install "$SIM" /tmp/dd-old/Build/Products/Debug-iphonesimulator/PetalStretch.app
 run A_Previous; cp "$(data)" "$OUT/data-old.json"
@@ -40,6 +40,11 @@ r=next(r for r in d["routines"] if r["name"]=="After ballet")
 d["weeklyPlan"]=[{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","weekday":t.isoweekday()%7+1,"routineID":r["id"]}]
 json.dump(d,open(p,"w"))
 P
+pending() { cat "$(data)" | python3 -c 'import json,sys;d=json.load(sys.stdin);print(d["preferences"],d.get("weeklyPlan"))' >> "$OUT/pending.txt"
+  find "$HOME/Library/Developer/CoreSimulator/Devices/$SIM/data/Library/UserNotifications" -name '*.plist' -print -exec plutil -p {} \; >> "$OUT/pending.txt" 2>&1; }
+echo "== $(date) before" >> "$OUT/pending.txt"; pending
+(sleep 75; echo "== $(date) during" >> "$OUT/pending.txt"; pending) &
 run C_Reminder
+wait; xcrun simctl spawn "$SIM" log show --last 7m --style compact --predicate 'process == "PetalStretch" OR eventMessage CONTAINS "petalstretch"' 2>/dev/null | grep -i notif | tail -300 > "$OUT/notif.log"
 run D_Looks
 note "RESULT $([ $fail = 0 ] && echo PASS || echo FAIL)"; exit $fail
