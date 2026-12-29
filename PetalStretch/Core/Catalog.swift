@@ -94,5 +94,6 @@ enum Catalog {
         Routine(name: "Swan arms", subtitle: "Shoulders, wrists and a long side reach", symbol: "sparkles", emoji: "🕊️", steps: steps([.shoulder, .triceps, .seatedSide, .wrist, .reach, .swanArms], seconds: 20), restSeconds: 5),
         Routine(name: "Before bed", subtitle: "Lying down, with nothing to hurry for", symbol: "moon.stars", emoji: "🌙", steps: steps([.kneeChest, .figureFour, .supineTwist, .reclinedButterfly], seconds: 45), prepareSeconds: 10, restSeconds: 10)
     ]
-    static let starters = templates + flows
+    /// New installations already have the templates under Routines, so the longer flows come first.
+    static let starters = flows + templates
 }

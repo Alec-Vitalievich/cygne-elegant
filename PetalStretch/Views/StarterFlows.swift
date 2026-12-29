@@ -4,6 +4,8 @@ import SwiftUI
 @MainActor
 struct StarterRow: View {
     let flows: [Routine]
+    /// Wider with large text, so words stay whole.
+    @ScaledMetric(relativeTo: .subheadline) private var width = 165.0
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(alignment: .top, spacing: 14) {
@@ -22,7 +24,7 @@ struct StarterRow: View {
                 Text(flow.name).font(.subheadline.weight(.semibold)).foregroundStyle(Petal.ink)
             }
             Text("\(durationText(flow.totalSeconds)) · \(countText(flow.steps.count, "move"))").font(.caption).foregroundStyle(Petal.muted)
-        }.multilineTextAlignment(.leading).frame(width: 165, alignment: .topLeading).contentShape(Rectangle())
+        }.multilineTextAlignment(.leading).frame(width: min(width, 290), alignment: .topLeading).contentShape(Rectangle())
     }
 }
 
