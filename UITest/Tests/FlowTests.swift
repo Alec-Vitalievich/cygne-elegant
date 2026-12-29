@@ -22,6 +22,14 @@ class Base: XCTestCase {
     func flip(_ name: String) { let s = app.switches[name].firstMatch; reach(s); s.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap() }
     func skipBackup() { let b = app.alerts.buttons["Not now"]; if b.waitForExistence(timeout: 8) { b.tap() } }
     func allow() { let ok = springboard.buttons["Allow"]; if ok.waitForExistence(timeout: 5) { ok.tap() } }
+    /// Taps until the next thing shows, and says when a tap was lost.
+    func tap(_ element: XCUIElement, until next: XCUIElement, line: UInt = #line) {
+        for n in 1...4 {
+            see(element, line: line).tap()
+            if next.waitForExistence(timeout: 4) { if n > 1 { print("TAPS \(name) line \(line): needed \(n)") }; return }
+        }
+        XCTFail("Missing \(next)", line: line)
+    }
     /// Seconds on the timer now.
     var left: Int {
         let label = see(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'seconds remaining'")).firstMatch).label
@@ -37,8 +45,7 @@ final class A_Previous: Base {
         reach(button("Morning softness")); button("Morning softness").tap()
         see(button("Begin stretching")).tap(); allow()
         sleep(42)
-        see(app.buttons["End session"]).tap(); see(button("End & save")).tap()
-        see(button("Save & finish")); reach(button("Save & finish")); button("Save & finish").tap()
+        tap(app.buttons["End session"], until: button("End & save")); tap(button("End & save"), until: button("Save & finish")); reach(button("Save & finish")); button("Save & finish").tap()
         app.navigationBars.buttons.firstMatch.tap()
         app.swipeDown()
         see(button("Plan your week")).tap()
@@ -78,16 +85,16 @@ final class B_New: Base {
         see(longer, 15)
         let before = left; longer.tap(); let after = left
         XCTAssertTrue((after - before) >= 10 && (after - before) <= 15, "\(before) became \(after)")
-        app.buttons["Pause"].tap(); sleep(1)
+        tap(app.buttons["Pause"], until: app.buttons["Resume"])
         let paused = left; longer.tap(); longer.tap()
         XCTAssertEqual(left, paused + 30); shot("player-paused-longer")
-        app.buttons["Resume"].firstMatch.tap(); shot("player-running")
-        app.buttons["End session"].tap()
+        tap(app.buttons["Resume"], until: app.buttons["Pause"]); shot("player-running")
+        tap(app.buttons["End session"], until: app.alerts.buttons["Keep stretching"])
         see(app.alerts.buttons["Keep stretching"]); XCTAssertTrue(app.alerts.buttons["End & save time practised"].exists); shot("end-question")
         app.alerts.buttons["Keep stretching"].tap(); sleep(33)
-        app.buttons["Skip interval"].tap(); sleep(1)
+        tap(app.buttons["Skip interval"], until: words("TRANSITION"))
         XCTAssertTrue(words("TRANSITION").exists); XCTAssertFalse(longer.exists); shot("player-rest")
-        app.buttons["End session"].tap(); see(app.alerts.buttons["End & save time practised"]).tap()
+        tap(app.buttons["End session"], until: app.alerts.buttons["End & save time practised"]); app.alerts.buttons["End & save time practised"].tap()
         see(words("2 of 3 sessions this week")); shot("summary")
         reach(button("Save & finish")); button("Save & finish").tap()
         see(button("Try it now"))
@@ -101,9 +108,11 @@ final class B_New: Base {
         XCTAssertEqual(app.switches["Only on days I’ve planned"].firstMatch.value as? String, "1")
         tab("Discover"); see(button("Toward front splits")).tap(); see(button("Try it now")).tap()
         see(words("STRETCH"), 45); sleep(1); XCTAssertFalse(longer.exists); shot("player-with-tone")
-        app.buttons["End session"].tap(); see(app.alerts.buttons["End & save time practised"]).tap()
-        reach(button("Save & finish")); button("Save & finish").tap()
+        tap(app.buttons["End session"], until: app.alerts.buttons["End & save time practised"]); app.alerts.buttons["End & save time practised"].tap()
+        see(button("Save & finish")); reach(button("Save & finish")); button("Save & finish").tap()
         tab("Settings"); for _ in 0..<5 { app.swipeDown() }; flip("Background tone & media controls (optional)"); sleep(1)
+        // Leaves the everyday reminder waiting, so the next check has to set the planned one.
+        flip("Only on days I’ve planned"); sleep(2)
     }
 }
 
@@ -129,10 +138,26 @@ final class D_Looks: Base {
         see(words("Toward front splits")); sleep(1); shot(name + "-flow")
         reach(button("Try it now")); button("Try it now").tap()
         see(longer, 20); shot(name + "-player"); reach(longer); shot(name + "-player-longer")
-        app.buttons["Pause"].tap()
+        tap(app.buttons["Pause"], until: app.buttons["Resume"])
         app.swipeDown(); app.swipeDown(); app.swipeDown()
-        app.buttons["End session"].tap(); see(app.alerts.buttons["End & save time practised"]); shot(name + "-end"); app.alerts.buttons["End & save time practised"].tap()
+        tap(app.buttons["End session"], until: app.alerts.buttons["End & save time practised"]); shot(name + "-end"); app.alerts.buttons["End & save time practised"].tap()
     }
     func test1_dark() { look("dark", ["-appearance", "Dark"]) }
     func test2_large() { look("large", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]) }
+}
+
+/// Counts pauses that needed more than one tap while the timer runs.
+final class E_Taps: Base {
+    func test1() {
+        app.launch(); skipBackup()
+        reach(button("Morning softness")); button("Morning softness").tap()
+        see(button("Begin stretching")).tap(); allow()
+        var lost = 0
+        for _ in 0..<15 {
+            see(app.buttons["Pause"]).tap()
+            if !app.buttons["Resume"].waitForExistence(timeout: 3) { lost += 1; tap(app.buttons["Pause"], until: app.buttons["Resume"]) }
+            tap(app.buttons["Resume"], until: app.buttons["Pause"])
+        }
+        print("TAPS lost while running: \(lost) of 15")
+    }
 }

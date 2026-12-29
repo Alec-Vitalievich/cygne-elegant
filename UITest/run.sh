@@ -15,10 +15,12 @@ p=[x for x in d[r] if "iPhone" in x["name"]]
 x=next((x for x in p if x["name"].endswith(("17","16"))),p[0]);print(r,x["name"],file=sys.stderr);print(x["udid"])' 2>> "$OUT/summary.txt")
 xcrun simctl boot "$SIM"; xcrun simctl bootstatus "$SIM" -b > /dev/null
 run() { xcodebuild test-without-building -project UITest/Flow.xcodeproj -scheme FlowTests -destination "id=$SIM" -derivedDataPath /tmp/dd-ui -resultBundlePath "/tmp/$1.xcresult" -only-testing:"FlowTests/$1" > "$OUT/$1.log" 2>&1 || fail=1
-  grep -E "Test Case.*(passed|failed)|error:" "$OUT/$1.log" | sort -u | tee -a "$OUT/summary.txt"
+  grep -E "Test Case.*(passed|failed)|error:|^TAPS" "$OUT/$1.log" | sort -u | tee -a "$OUT/summary.txt"
   xcrun xcresulttool export attachments --path "/tmp/$1.xcresult" --output-path "$OUT/$1" > /dev/null; find "$OUT/$1" -type f ! -name "*.png" ! -name manifest.json -delete; }
 data() { echo "$(xcrun simctl get_app_container "$SIM" $B data)/Library/Application Support/PetalStretch/petal-data.json"; }
 xcrun simctl install "$SIM" /tmp/dd-old/Build/Products/Debug-iphonesimulator/PetalStretch.app
+run E_Taps; mv /tmp/E_Taps.xcresult /tmp/old-taps.xcresult; mv "$OUT/E_Taps.log" "$OUT/E_Taps-old.log"
+xcrun simctl uninstall "$SIM" $B; xcrun simctl install "$SIM" /tmp/dd-old/Build/Products/Debug-iphonesimulator/PetalStretch.app
 run A_Previous; cp "$(data)" "$OUT/data-old.json"
 xcrun simctl install "$SIM" /tmp/dd-new/Build/Products/Debug-iphonesimulator/PetalStretch.app
 run B_New; cp "$(data)" "$OUT/data-new.json"
@@ -47,4 +49,5 @@ echo "== $(date) before" >> "$OUT/pending.txt"; pending
 run C_Reminder
 wait; xcrun simctl spawn "$SIM" log show --last 7m --style compact --predicate 'process == "PetalStretch" OR eventMessage CONTAINS "petalstretch"' 2>/dev/null | grep -i notif | tail -300 > "$OUT/notif.log"
 run D_Looks
+run E_Taps
 note "RESULT $([ $fail = 0 ] && echo PASS || echo FAIL)"; exit $fail
