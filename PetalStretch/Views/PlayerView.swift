@@ -39,11 +39,13 @@ struct PlayerView: View {
                         StepVisualView(step: phase.step ?? StretchStep(), mirrored: phase.side == "Right", animate: clock.isRunning).frame(height: 185)
                         ZStack {
                             Circle().stroke(Petal.blush, lineWidth: 7)
-                            Circle().trim(from: 0, to: max(0, min(1, (phase.end - clock.elapsed) / Double(phase.seconds))))
+                            Circle().trim(from: 0, to: min(1, Double(session.remaining) / Double(phase.seconds)))
                                 .stroke(Petal.rose, style: StrokeStyle(lineWidth: 7, lineCap: .round)).rotationEffect(.degrees(-90))
+                                // Glides from second to second. A new interval starts with a full ring.
+                                .animation(.linear(duration: 1), value: session.remaining).id(phase.id)
                             VStack(spacing: 2) {
                                 Text(clockText(session.remaining)).font(.system(size: 57, weight: .light, design: .chosen(or: .rounded))).monospacedDigit().foregroundStyle(Petal.ink)
-                                Text(clock.isRunning ? "breathe gently" : "paused").font(.caption).foregroundStyle(Petal.muted)
+                                Text(clock.isRunning ? "breathe gently" : "paused").font(.caption).foregroundStyle(Petal.muted).lineLimit(1).minimumScaleFactor(0.4).frame(maxWidth: 140)
                             }
                         }.frame(width: 194, height: 194).accessibilityElement(children: .ignore).accessibilityLabel("\(session.remaining) seconds remaining, \(clock.isRunning ? "running" : "paused")")
                         HStack(spacing: 26) {
