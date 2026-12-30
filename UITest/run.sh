@@ -20,8 +20,8 @@ data() { echo "$(xcrun simctl get_app_container "$SIM" $B data)/Library/Applicat
 export SIM OUT
 limit() { perl -e 'alarm shift; exec @ARGV' "$@"; }
 store() { dirname "$(data)"; }
-stop() { limit 40 stop; }
-start() { limit 60 start; }
+stop() { limit 40 xcrun simctl terminate "$SIM" $B; sleep 1; }
+start() { limit 60 xcrun simctl launch "$SIM" $B; sleep 25; }
 APP=/tmp/dd-new/Build/Products/Debug-iphonesimulator/PetalStretch.app
 # Notes what the app is doing whenever it keeps the processor busy.
 (n=0; while sleep 12; do p=$(pgrep -x PetalStretch | head -1); [ -n "$p" ] || continue; c=$(ps -o %cpu= -p "$p" | cut -d. -f1 | tr -d ' '); echo "$(date +%T) cpu $c load $(sysctl -n vm.loadavg)" >> "$OUT/cpu.txt"
