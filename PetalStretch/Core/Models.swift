@@ -102,6 +102,7 @@ struct Routine: Identifiable, Codable, Equatable {
     var groupSides: Bool?
     /// When the hold times last changed, or longer ones were turned down. Missing before version 2.10.
     var holdsSince: Date?
+    var hideProgression: Bool?
     var grouped: Bool {
         get { groupSides == true }
         set { groupSides = newValue }
@@ -113,6 +114,7 @@ struct Routine: Identifiable, Codable, Equatable {
     }
     func duplicated() -> Routine {
         var copy = self
+        copy.hideProgression = nil; copy.holdsSince = nil
         copy.id = UUID(); copy.name = String(name.prefix(100 - 7)) + " · copy"; copy.createdAt = Date()
         copy.steps = steps.map { var step = $0; step.id = UUID(); return step }
         return copy
@@ -163,6 +165,7 @@ struct Preferences: Codable, Equatable {
     var reminderMinute = 0
     /// Missing until someone chooses. The reminder comes every day unless this is true.
     var remindOnPlannedDays: Bool?
+    var weekdayMinutes: [Int: Int]?
 }
 
 struct SessionRecord: Identifiable, Codable {
@@ -194,6 +197,7 @@ struct AppData: Codable {
     static let currentVersion = 6
     var version = AppData.currentVersion
     var routines: [Routine]
+    var deletedRoutines: [Routine]?
     var history: [SessionRecord] = []
     var preferences = Preferences()
 

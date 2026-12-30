@@ -175,3 +175,42 @@ struct SessionClock {
         if finished { isRunning = false; anchor = nil }
     }
 }
+
+/// A local checkpoint. Never credit the time the app was closed.
+struct PracticeCheckpoint: Codable {
+    let id: UUID
+    var routine: Routine
+    let elapsed: Double
+    let held: [Int: Double]
+    let extras: [Int: Int]
+    let fitted: Int?
+
+    init(_ clock: SessionClock, id: UUID, fitted: Int?) {
+        self.id = id
+        self.fitted = fitted
+        routine = clock.plan.routine
+        for i in routine.steps.indices { routine.steps[i].photoData = nil }
+        elapsed = clock.elapsed
+        held = clock.heldByPhase
+        extras = Dictionary(uniqueKeysWithValues: clock.plan.phases.filter { $0.extraSeconds > 0 }.map { ($0.id, $0.extraSeconds) })
+    }
+}
+
+extension SessionClock {
+    init?(checkpoint: PracticeCheckpoint) {
+        guard checkpoint.routine.validationError == nil else { return nil }
+        var plan = SessionPlan(routine: checkpoint.routine)
+        for (phase, seconds) in checkpoint.extras {
+            guard plan.extend(phase, by: seconds) else { return nil }
+        }
+        guard checkpoint.elapsed >= 0, checkpoint.elapsed < plan.duration else { return nil }
+        for (id, held) in checkpoint.held {
+            guard plan.phases.indices.contains(id), plan.phases[id].kind == .hold,
+                  held >= 0, held < 1_000_000 else { return nil }
+        }
+        self.init(plan: plan)
+        elapsed = checkpoint.elapsed
+        heldByPhase = checkpoint.held
+        practicedSeconds = checkpoint.held.values.reduce(0, +)
+    }
+}
