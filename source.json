@@ -14,6 +14,16 @@
       "localizedDescription": "Illustrated stretching routines, voice cues and a custom timer.",
       "versions": [
         {
+          "version": "2.11.0",
+          "buildVersion": "19",
+          "size": 9928973,
+          "sha256": "387b90a373c60dc72f6e717c6f7b8931582e8dd6c518d4223c74db499b9fc9d8",
+          "minOSVersion": "17.0",
+          "downloadURL": "https://github.com/Alec-Vitalievich/cygne-elegant/releases/download/v2.11.0/CygneElegant.ipa",
+          "date": "2026-12-30T02:25:32Z",
+          "localizedDescription": "Resume interrupted sessions, try Gentle day and personalise weekly reminders (#14)"
+        },
+        {
           "version": "2.10.1",
           "buildVersion": "18",
           "size": 9865243,
