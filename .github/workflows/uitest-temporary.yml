@@ -10,12 +10,10 @@ concurrency:
 jobs:
   iphone:
     runs-on: macos-26-intel
-    timeout-minutes: 90
+    timeout-minutes: 110
     steps:
       - uses: actions/checkout@v6
         with: {persist-credentials: false}
-      - uses: actions/checkout@v6
-        with: {persist-credentials: false, ref: 38c2e458ef74956b54085d27daea93ff60a8af31, path: old}
       - run: command -v xcodegen || brew install xcodegen
       - run: bash Scripts/run-core-tests.sh
       - run: bash UITest/run.sh

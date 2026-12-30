@@ -58,17 +58,26 @@ final class A_Previous: Base {
 }
 
 final class B_New: Base {
+    /// The bottom of a long page, first a starter flow and then the new one.
+    func test0_scroll() {
+        app.launch(); skipBackup(); tab("Discover"); see(button("Toward front splits")).tap(); see(button("Try it now"))
+        for _ in 0..<12 { app.swipeUp() }; shot("starter-bottom"); app.navigationBars.buttons.firstMatch.tap()
+        see(button("A flow for today")).tap(); see(button("Begin stretching"))
+        app.buttons["Upper body"].tap(); app.buttons["10 min"].tap(); sleep(1)
+        for n in 0..<12 { app.swipeUp(); print("TAPS swipe \(n)") }; shot("flow-bottom")
+        XCTAssertTrue(words("everyday stretches, not an").exists)
+    }
     func test1_flow() {
         app.launch(); skipBackup(); tab("Discover"); see(button("A flow for today")); shot("discover"); button("A flow for today").tap()
         see(button("Begin stretching")); shot("flow-first")
-        app.buttons["Upper body"].tap(); app.buttons["10 min"].tap(); sleep(1); shot("flow-upper-10")
+        app.buttons["Upper body"].tap(); app.buttons["5 min"].tap(); sleep(1); shot("flow-upper-5")
         reach(button("Show me another")); button("Show me another").tap(); sleep(1); app.swipeUp(velocity: .slow); sleep(1); shot("flow-another")
         app.swipeDown(); reach(button("Begin stretching")); button("Begin stretching").tap(); allow()
         see(longer, 25); shot("flow-player"); sleep(34)
         tap(app.buttons["End session"], until: app.alerts.buttons["End & save time practised"]); app.alerts.buttons["End & save time practised"].tap()
         see(button("Save & finish")); shot("flow-summary"); reach(button("Save & finish")); button("Save & finish").tap()
         reach(button("Add to my routines")); button("Add to my routines").tap()
-        see(app.textFields["Routine name"]); XCTAssertEqual(app.textFields["Routine name"].value as? String, "Upper body · 10 minutes")
+        see(app.textFields["Routine name"]); XCTAssertEqual(app.textFields["Routine name"].value as? String, "Upper body · 5 minutes")
         app.buttons["Save"].tap(); sleep(2)
         tab("Progress"); see(words("Your weekly intention")); shot("progress")
     }
