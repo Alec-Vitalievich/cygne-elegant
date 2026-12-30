@@ -9,12 +9,17 @@ concurrency:
   cancel-in-progress: true
 jobs:
   iphone:
-    runs-on: macos-26-intel
+    runs-on: macos-26
     timeout-minutes: 110
     steps:
       - uses: actions/checkout@v6
         with: {persist-credentials: false}
-      - run: command -v xcodegen || brew install xcodegen
+      - name: Get XcodeGen
+        timeout-minutes: 5
+        run: |
+          command -v xcodegen && exit 0
+          curl -fsSL --retry 3 -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip
+          unzip -q /tmp/xcodegen.zip -d /tmp && echo /tmp/xcodegen/bin >> "$GITHUB_PATH"
       - run: bash Scripts/run-core-tests.sh
       - run: bash UITest/run.sh
       - name: Save the results on their own branch
