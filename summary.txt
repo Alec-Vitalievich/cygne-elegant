@@ -1,0 +1,17 @@
+BUILD new ok
+com.apple.CoreSimulator.SimRuntime.iOS-26-5 iPhone 17
+FILES after opening a 2.10.1 save: ./petal-data.json 
+DATA old first routines True moves True journal True 9 plan True settings True photos 0 [] files 0
+TAPS swipe 0
+TAPS swipe 1
+TAPS swipe 10
+TAPS swipe 11
+TAPS swipe 2
+TAPS swipe 3
+TAPS swipe 4
+TAPS swipe 5
+TAPS swipe 6
+TAPS swipe 7
+TAPS swipe 8
+TAPS swipe 9
+Test Case '-[FlowTests.B_New test0_scroll]' passed (79.991 seconds).
