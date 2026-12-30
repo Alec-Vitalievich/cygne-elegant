@@ -1,4 +1,4 @@
-# Cygne Élégant · 2.10.1
+# Cygne Élégant · 2.11.0
 
 Open **START-HERE.html** for the illustrated update guide and side-order preview. The target and project are still called PetalStretch. The iPhone display name is **Cygne Élégant**. The project targets iOS 17 or later. No third-party dependencies are needed.
 
@@ -70,7 +70,7 @@ Open **Progress** and find **Your flexibility**. Choose something to track, such
 
 Tap **Plan your week** on the Routines page and add routines to the days you’d like. The plan repeats every week. A routine is ticked off when you’ve done at least 30 seconds of it on that day. Missed days aren’t marked. Changing the plan doesn’t change your weekly intention unless you ask it to.
 
-With the daily reminder on, **Settings → Only on days I’ve planned** keeps it to those days and names the routines. Without a plan it comes every day. Either way, it stays away once you’ve done that day’s stretching. After that, open the app at least once every four weeks to keep the reminder for that weekday.
+With the daily reminder on, **Settings → Only on days I’ve planned** keeps it to those days and names the routines. Without a plan, planned-only reminders pause. Set a different time for each planned weekday in Settings. Either way, it stays away once you’ve done that day’s stretching. After that, open the app at least once every four weeks to keep the reminder for that weekday.
 
 ## Voice and illustrations
 
@@ -94,3 +94,9 @@ Discover contains all 47 illustrated moves. Forward fold lunge is the kneeling h
 The original data path and archive identifier remain in place. This version reads earlier routine files and upgrades local data to version 6. Photos on stretches are kept as files beside it. Export format 3 stores optional saved moves and side grouping. An older build may not read the new data. Background behaviour and sound controls are described in Settings.
 
 The new icon was redrawn from the swan sketch. This release adds 17 illustrated moves to the original 30. Both ends of the leg swing are shown. Ballet 48pt Regular is included with its licence in PetalStretch/Resources/OFL.txt. The project generator is only for source maintenance and regenerates project settings, including the default bundle identifier.
+
+## Practice options
+
+On Routines, switch to Compact list or resume the last interrupted session. Position is saved locally on phase changes, pauses, backgrounding and about every five seconds of holding. Starting another session replaces it. Gentle day shortens holds to about three quarters for one session. Use the routine menu to bring back hidden longer-hold suggestions.
+
+Progress compares this month so far with the previous calendar month, including the latest measurements on each side. Settings keeps deleted routines and photos until erased. Restored routines need to be added to the weekly plan again.

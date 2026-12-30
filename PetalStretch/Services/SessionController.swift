@@ -54,14 +54,16 @@ final class SessionController: ObservableObject {
         }
     }
 
-    func start(_ routine: Routine, store: AppStore, fitted: Bool = false) {
+    func start(_ routine: Routine, store: AppStore, fitted: Bool = false, checkpoint: PracticeCheckpoint? = nil) {
         guard !active else { isPresented = true; return }
         if let error = routine.validationError { message = error; return }
+        let recovered = checkpoint.flatMap { SessionClock(checkpoint: $0) }
+        guard checkpoint == nil || recovered != nil else { message = "This session cannot be resumed."; return }
         self.store = store; prefs = store.data.preferences
         iPhoneVoice = prefs.voice ? EnglishVoice.selected(prefs.englishVoiceID, from: EnglishVoice.installed()) : nil
-        result = nil; message = nil; lastPhaseID = nil; lastCountdown = nil; keptSeconds = 0; sessionID = UUID(); pausedByAudio = false
-        fittedSeconds = fitted ? routine.totalSeconds : nil
-        clock = SessionClock(plan: SessionPlan(routine: routine)); isPresented = true
+        result = nil; message = nil; lastPhaseID = nil; lastCountdown = nil; keptSeconds = 0; sessionID = checkpoint?.id ?? UUID(); pausedByAudio = false
+        fittedSeconds = checkpoint?.fitted ?? (fitted ? routine.totalSeconds : nil)
+        clock = recovered ?? SessionClock(plan: SessionPlan(routine: routine)); isPresented = true
         preparing = true
         buildTask = Task { [weak self] in
             guard !Task.isCancelled, let self, let plan = self.clock?.plan else { return }
@@ -81,6 +83,7 @@ final class SessionController: ObservableObject {
                 }
             }
             guard !Task.isCancelled, self.clock != nil else { return }
+            if checkpoint == nil { store.discardCheckpoint() }
             self.preparing = false
             self.installCommands()
             self.resume()
@@ -134,6 +137,7 @@ final class SessionController: ObservableObject {
     func holdLonger(phaseID: Int) {
         guard phase?.id == phaseID, canHoldLonger, clock?.holdLonger(by: Self.longerBy) == true else { return }
         lastCountdown = nil
+        keepProgress()
         scheduleBackgroundAlertsIfNeeded()
     }
     func skip() { move(.skip) }
@@ -184,7 +188,9 @@ final class SessionController: ObservableObject {
         return SessionRecord(id: sessionID, routineName: sampled.plan.routine.name, practicedSeconds: sampled.loggedSeconds, completedHolds: sampled.completedHolds, totalHolds: sampled.plan.holdCount, finished: finished, fittedSeconds: fittedSeconds, routineID: sampled.plan.routine.id, areaSeconds: sampled.areaSeconds)
     }
     private func keepProgress() {
-        guard let clock else { return }
+        guard var clock else { return }
+        clock.pause()
+        if !clock.finished { store?.saveCheckpoint(PracticeCheckpoint(clock, id: sessionID, fitted: fittedSeconds)) }
         keptSeconds = clock.practicedSeconds
         let record = record(clock, finished: false)
         if record.practicedSeconds > 0 { AppStore.keepUnfinished(record) }
@@ -193,6 +199,7 @@ final class SessionController: ObservableObject {
         guard let clock, result == nil else { return }
         let record = record(clock, finished: completed)
         if record.practicedSeconds > 0 { store?.addRecord(record) }
+        store?.discardCheckpoint()
         result = record; cleanup(); self.clock = nil; preparing = false
         if completed && !prefs.ambient && !isInBackground && prefs.beeps { playCue() }
         if prefs.haptics { UINotificationFeedbackGenerator().notificationOccurred(.success) }

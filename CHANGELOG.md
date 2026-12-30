@@ -1,3 +1,9 @@
+# Cygne Élégant 2.11.0
+
+- Resume interrupted stretches from a saved position, including extra hold time. Try Gentle day for a single shorter session.
+- Choose weekday reminder times, compare months, switch to a compact list and hide longer-hold suggestions per routine.
+- Preview backups and recover deleted routines with photos. Planned-only reminders pause when the plan is empty.
+
 # Cygne Élégant 2.10.1
 
 - Backups protect files you edited in Files and check for missing photos. A failed restore keeps your current journal and both kinds of photos intact.

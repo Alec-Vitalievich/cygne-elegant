@@ -4,6 +4,8 @@ import SwiftUI
 struct HomeView: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.colorScheme) private var scheme
+    @EnvironmentObject private var session: SessionController
+    @AppStorage("compactRoutineList") private var compact = false
     @State private var search = ""
     @State private var draft: Routine?
     private var routines: [Routine] {
@@ -13,6 +15,16 @@ struct HomeView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 18) {
+                if !session.active, let point = store.checkpoint, let clock = SessionClock(checkpoint: point) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(point.routine.name).font(.headline)
+                        if let phase = clock.phase { Text("\(phase.title) · \(Int(ceil(phase.end - clock.elapsed))) seconds left") }
+                        Button("Resume session") { session.start(point.routine, store: store, checkpoint: point) }
+                            .buttonStyle(PetalButtonStyle())
+                        Text("Starting another session replaces this position. Logged time stays in your journal.").font(.caption)
+                        Button("Dismiss saved position") { store.discardCheckpoint() }
+                    }.petalCard()
+                }
                 if search.isEmpty {
                     VStack(spacing: 0) {
                         Image("Swan").resizable().scaledToFit().frame(width: 90, height: 90)
@@ -42,8 +54,18 @@ struct HomeView: View {
                 if routines.isEmpty {
                     ContentUnavailableView(search.isEmpty ? "Make your first routine" : "No matching routines", systemImage: "sparkles", description: Text(search.isEmpty ? "Type in the stretches you love and set a time for each." : "Try another name or stretch."))
                 }
+                Button(compact ? "Show routine cards" : "Compact list", systemImage: compact ? "rectangle.grid.1x2" : "list.bullet") { compact.toggle() }
                 ForEach(routines) { routine in
-                    NavigationLink { RoutineDetailView(routineID: routine.id) } label: { RoutineCard(routine: routine) }
+                    NavigationLink { RoutineDetailView(routineID: routine.id) } label: {
+                        if compact {
+                            HStack {
+                                if routine.isFavorite { Image(systemName: "heart.fill").accessibilityLabel("Favourite") }
+                                Text(routine.name).font(.headline)
+                                Spacer()
+                                Text(durationText(routine.totalSeconds)).foregroundStyle(Petal.muted)
+                            }.frame(minHeight: 44).contentShape(Rectangle())
+                        } else { RoutineCard(routine: routine) }
+                    }
                         .buttonStyle(.plain)
                         .contextMenu {
                             Button { store.favorite(routine.id) } label: { Label(routine.isFavorite ? "Unfavourite" : "Favourite", systemImage: "heart") }

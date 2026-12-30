@@ -5,6 +5,8 @@ import UniformTypeIdentifiers
 final class AppStore: ObservableObject {
     @Published var data: AppData
     @Published var errorMessage: String?
+    @Published private(set) var checkpoint: PracticeCheckpoint?
+    private var checkpointURL: URL { fileURL.deletingLastPathComponent().appendingPathComponent("resume.json") }
     private let fileURL: URL
     /// Flexibility photos. Stretch photos have a shelf of their own.
     let photos: PhotoShelf
@@ -38,6 +40,18 @@ final class AppStore: ObservableObject {
             errorMessage = "Your saved file could not be opened and has been kept intact. Changes in this launch cannot be saved. If you have a full backup, restore it in Settings. \(error.localizedDescription)"
         }
         recoverSession()
+        if writesAllowed, let bytes = try? Data(contentsOf: checkpointURL),
+           var point = try? JSONDecoder().decode(PracticeCheckpoint.self, from: bytes),
+           !data.history.contains(where: { $0.id == point.id && $0.finished }),
+           SessionClock(checkpoint: point) != nil {
+            if let original = data.routines.first(where: { $0.id == point.routine.id }) {
+                for i in point.routine.steps.indices {
+                    let step = point.routine.steps[i]
+                    point.routine.steps[i].photoData = original.steps.first { $0.id == step.id && $0.name == step.name && $0.pose == step.pose }?.photoData
+                }
+            }
+            checkpoint = point
+        }
         AutoBackup.shared.use(.init(title: "Cygne Elegant backup") { [weak self] in
             guard let self, self.writesAllowed else { throw CocoaError(.fileReadCorruptFile) }
             let backup = FullBackup(data: self.data), photos = self.photos
@@ -47,11 +61,23 @@ final class AppStore: ObservableObject {
     /// There is something to lose, and it could be read.
     var worthBackingUp: Bool {
         writesAllowed && (!data.history.isEmpty || !data.flex.tracks.isEmpty || !data.plan.isEmpty
-            || !data.moves.isEmpty || data.routines.contains { routine in
+            || !(data.deletedRoutines ?? []).isEmpty || !data.moves.isEmpty || data.routines.contains { routine in
                 !Catalog.templates.contains { $0.name == routine.name }
             })
     }
 
+    func saveCheckpoint(_ point: PracticeCheckpoint) {
+        guard writesAllowed else { return }
+        do { try JSONEncoder().encode(point).write(to: checkpointURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]) }
+        catch { errorMessage = "Could not save the session position." }
+    }
+    func discardCheckpoint() {
+        checkpoint = nil
+        if FileManager.default.fileExists(atPath: checkpointURL.path) {
+            do { try FileManager.default.removeItem(at: checkpointURL) }
+            catch { errorMessage = "Could not clear the saved session." }
+        }
+    }
     // A session in progress is kept here, so practice time survives a crash or force quit.
     private static let unfinishedKey = "unfinishedSession"
     static func keepUnfinished(_ record: SessionRecord?) {
@@ -62,8 +88,9 @@ final class AppStore: ObservableObject {
         guard writesAllowed, let bytes = UserDefaults.standard.data(forKey: Self.unfinishedKey) else { return }
         guard let record = try? JSONDecoder().decode(SessionRecord.self, from: bytes) else { return }
         // A crash can also occur just after the file write, before clearing the checkpoint.
-        if data.history.contains(where: { $0.id == record.id }) { Self.keepUnfinished(nil) }
-        else { addRecord(record) }
+        if data.history.contains(where: { $0.id == record.id && ($0.finished || $0.practicedSeconds > record.practicedSeconds) }) {
+            Self.keepUnfinished(nil)
+        } else { addRecord(record) }
     }
     func restore(_ backup: FullBackup) throws {
         let earlier = data.flex.photoIDs
@@ -76,6 +103,7 @@ final class AppStore: ObservableObject {
             try JSONEncoder().encode(candidate.stored()).write(to: fileURL, options: .atomic)
             data = candidate
             writesAllowed = true
+            discardCheckpoint()
             Self.keepUnfinished(nil)
         }
         stretchPhotos.keepOnly(data.photoFiles)
@@ -94,7 +122,7 @@ final class AppStore: ObservableObject {
             stretchPhotos.keepOnly(data.photoFiles)
             if let bytes = UserDefaults.standard.data(forKey: Self.unfinishedKey),
                let pending = try? JSONDecoder().decode(SessionRecord.self, from: bytes),
-               data.history.contains(where: { $0.id == pending.id }) {
+               data.history.contains(where: { $0.id == pending.id && ($0.finished || ($0.practicedSeconds >= pending.practicedSeconds && !pending.finished)) }) {
                 Self.keepUnfinished(nil)
             }
             return true
@@ -104,17 +132,27 @@ final class AppStore: ObservableObject {
     func upsert(_ routine: Routine) {
         guard routine.validationError == nil else { errorMessage = routine.validationError; return }
         if let index = data.routines.firstIndex(where: { $0.id == routine.id }) {
-            var updated = routine
-            if routine.steps.map(\.seconds) != data.routines[index].steps.map(\.seconds) { updated.holdsSince = Date() }
-            data.routines[index] = updated
+            data.routines[index] = routine.updatingPractice(from: data.routines[index])
         }
-        else { data.routines.append(routine) }
+        else {
+            guard data.deletedRoutines?.contains(where: { $0.id == routine.id }) != true else {
+                errorMessage = "Restore this routine from Recently deleted before editing it."
+                return
+            }
+            data.routines.append(routine)
+        }
         save()
     }
     func delete(_ routine: Routine) {
-        data.routines.removeAll { $0.id == routine.id }
-        if data.weeklyPlan != nil { data.plan = data.cleanedPlan() }
-        save()
+        let before = data
+        data.putAside(routine.id)
+        if !save() { data = before }
+        else if checkpoint?.routine.id == routine.id { discardCheckpoint() }
+    }
+    func resolveDeleted(_ id: UUID, restore: Bool) {
+        let before = data
+        data.resolveDeleted(id, restore: restore)
+        if !save() { data = before }
     }
     /// Asks about longer holds again after a few more sessions.
     func keepHolds(_ routine: Routine) {
@@ -147,9 +185,8 @@ final class AppStore: ObservableObject {
         data.routines[i].isFavorite.toggle(); save()
     }
     func addRecord(_ record: SessionRecord) {
-        guard !data.history.contains(where: { $0.id == record.id }) else { return }
-        Self.keepUnfinished(record)
-        data.history.insert(record, at: 0)
+        guard let latest = data.recordPractice(record) else { return }
+        Self.keepUnfinished(latest)
         save()
     }
     func updateRecord(_ record: SessionRecord) {

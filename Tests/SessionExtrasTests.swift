@@ -3,6 +3,8 @@ import Foundation
 /// Holding a stretch longer, reminders on planned days, starter flows and how often a routine was done.
 enum SessionExtrasTests {
     static func run() throws {
+        try recovery()
+        resumedJournal()
         holdLonger()
         try reminders()
         starters()
@@ -12,6 +14,68 @@ enum SessionExtrasTests {
         areas()
     }
 
+    private static func recovery() throws {
+        let step = StretchStep(name: "Reach", seconds: 30)
+        let routine = Routine(steps: [step], prepareSeconds: 0)
+        let now = Date()
+        var edit = routine
+        edit.name = "Renamed"
+        expect(edit.updatingPractice(from: routine).holdsSince == nil, "Keep practice on routine rename")
+        edit.steps = [StretchStep(name: "Another", seconds: 30)]
+        expect(edit.updatingPractice(from: routine, now: now).holdsSince == now, "Replace movement")
+        edit = routine
+        edit.rounds = 2
+        expect(edit.updatingPractice(from: routine, now: now).holdsSince == now, "Round change")
+        expect(routine.gentle.steps[0].seconds == 22 && step.seconds == 30, "Temporary gentle day")
+        var clock = SessionClock(plan: SessionPlan(routine: routine))
+        clock.resume(at: now)
+        clock.pause(at: now.addingTimeInterval(29.7))
+        expect(clock.loggedSeconds == 29 && clock.areaSeconds.values.reduce(0,+) == 29, "Consistent fractional times")
+        expect(clock.holdLonger(by: 15), "Extend before quit")
+        let point = PracticeCheckpoint(clock, id: UUID(), fitted: 30)
+        let decoded = try JSONDecoder().decode(PracticeCheckpoint.self, from: JSONEncoder().encode(point))
+        let restored = SessionClock(checkpoint: decoded)
+        expect(restored?.elapsed == clock.elapsed && restored?.plan.duration == 45 && restored?.loggedSeconds == 29 && restored?.isRunning == false, "Resume extended hold without gap")
+        var data = AppData(routines: [routine])
+        data.routines[0].steps[0].photoData = Data([1,2])
+        data.putAside(routine.id)
+        expect(data.routines.isEmpty && data.hasStretchPhotos, "Keep deleted photo")
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let shelf = PhotoShelf(folder: root.appendingPathComponent("photos"))
+        let stretches = PhotoShelf(folder: root.appendingPathComponent("stretches"))
+        try data.filePhotos(on: stretches)
+        let bytes = try FullBackup(data: data).automaticFile(from: shelf)
+        guard case .backup(let backup) = try ImportedFile.read(bytes) else { fatalError("Expected full backup") }
+        try backup.restore(to: shelf, stretches: stretches) { data = $0.stored() }
+        stretches.keepOnly(data.photoFiles)
+        data.loadPhotos(from: stretches)
+        expect(data.photoFiles.count == 1 && !data.missesPhotos, "Deleted routine survives file cleanup and automatic restore")
+        data.resolveDeleted(routine.id, restore: true)
+        expect(data.routines.first?.steps.first?.photoData == Data([1,2]), "Recover photo")
+    }
+    private static func resumedJournal() {
+        let now = Date()
+        var state = AppData(routines: [])
+        let partial = SessionRecord(routineName: "Flow", date: now, practicedSeconds: 31, completedHolds: 1, totalHolds: 2, finished: false, feeling: "Same", note: "Saved")
+        _ = state.recordPractice(partial)
+        var completed = partial
+        completed.finished = true
+        completed.practicedSeconds = 61
+        completed.completedHolds = 2
+        completed.note = ""
+        completed.feeling = ""
+        completed.areaSeconds = ["Full body": 61]
+        _ = state.recordPractice(completed)
+        expect(state.recordPractice(partial) == nil, "A stale position cannot overwrite completion")
+        expect(state.history.count == 1 && state.history.first?.note == "Saved" && state.history.first?.feeling == "Same", "Keep notes without duplicate credit")
+        let first = Calendar.current.dateInterval(of: .month, for: now)!.start
+        var previous = partial
+        previous.id = UUID()
+        previous.date = first.addingTimeInterval(-1)
+        state.history.append(previous)
+        expect(state.monthSummary(now, calendar: .current)[0].contains("Active days 1 ") && state.monthSummary(previous.date, calendar: .current)[0].contains("31 sec"), "Separate months at midnight")
+    }
     private static func holdLonger() {
         let start = Date(timeIntervalSince1970: 1_000)
         func at(_ seconds: Double) -> Date { start.addingTimeInterval(seconds) }
@@ -51,6 +115,8 @@ enum SessionExtrasTests {
         expect(data.reminders.map(\.id) == ["petal.daily"] && data.reminders[0].weekday == nil && data.reminders[0].hour == 7, "Every day unless asked")
         data.preferences.remindOnPlannedDays = true
         expect(data.reminders.map(\.id) == ["petal.daily.2", "petal.daily.6"], "Only the planned days")
+        data.preferences.weekdayMinutes = [2: 9 * 60 + 15]
+        expect(data.reminders[0].hour == 9 && data.reminders[0].minute == 15 && data.reminders[1].hour == 7, "Weekday time override")
         expect(data.reminders.map(\.words) == ["Planned for today: One.", "Planned for today: One and Two."], "Names what is planned")
         data.plan.append(PlannedSession(weekday: 6, routineID: three.id))
         expect(data.reminders[1].words == "Planned for today: One and 2 more.", "Short with a full day")
@@ -60,7 +126,7 @@ enum SessionExtrasTests {
         let copy = try JSONDecoder().decode(AppData.self, from: JSONEncoder().encode(data)).checked()
         expect(copy.reminders == data.reminders, "The choice is saved")
         data.plan = []
-        expect(data.reminders.map(\.id) == ["petal.daily"], "Without a plan it stays daily")
+        expect(data.reminders.isEmpty, "Without a plan planned reminders pause")
     }
 
     private static func starters() {
@@ -120,6 +186,11 @@ enum SessionExtrasTests {
         expect(!left[0].repeats && left[0].time == DateComponents(year: 2027, month: 1, day: 6, hour: 19, minute: 0) && left[4].repeats, "Next week's comes once")
         expect(left[0].words == "Planned for today: One and Two.", "With the same words")
         expect(Set(left.map(\.summary)).count == left.count, "Each can be told apart")
+        data.preferences.weekdayMinutes = [4: 8 * 60]
+        expect(ids(morning) == ["petal.daily.4", "petal.daily.6"], "Earlier weekday time has passed")
+        data.preferences.weekdayMinutes = [4: 10 * 60 + 15]
+        let next = data.reminders(now: morning, calendar: calendar)
+        expect(next.prefix(4).allSatisfy { $0.hour == 10 && $0.minute == 15 && !$0.repeats }, "Skip completed weekday and preserve its time")
     }
 
     private static func longerHolds() {
@@ -139,6 +210,9 @@ enum SessionExtrasTests {
         expect(data.readyForLonger(routine) == nil, "Not after an uncomfortable session")
         did(8); did(9); did(10); did(11)
         expect(data.readyForLonger(routine) != nil, "Offered again after four good ones")
+        var hidden = routine
+        hidden.hideProgression = true
+        expect(data.readyForLonger(hidden) == nil && hidden.duplicated().hideProgression == nil, "Dismiss per routine")
         var asked = routine
         asked.holdsSince = start.addingTimeInterval(86400 * 8.5)
         expect(data.readyForLonger(asked) == nil, "Counts from the last change")

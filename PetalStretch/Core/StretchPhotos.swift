@@ -24,9 +24,13 @@ extension PhotoShelf {
 }
 
 extension AppData {
-    private var allSteps: [StretchStep] { routines.flatMap(\.steps) + moves }
+    private var allSteps: [StretchStep] { allRoutines.flatMap(\.steps) + moves }
     private mutating func changeSteps(_ change: (inout StretchStep) throws -> Void) rethrows {
         for r in routines.indices { for s in routines[r].steps.indices { try change(&routines[r].steps[s]) } }
+        if var deleted = deletedRoutines {
+            for r in deleted.indices { for s in deleted[r].steps.indices { try change(&deleted[r].steps[s]) } }
+            deletedRoutines = deleted
+        }
         guard var kept = savedMoves else { return }
         for m in kept.indices { try change(&kept[m]) }
         savedMoves = kept

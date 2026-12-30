@@ -46,6 +46,18 @@ struct ProgressViewScreen: View {
                         .chartYAxisLabel("Minutes").frame(height: 160)
                         .accessibilityLabel("Stretching time for the past seven days")
                 }.petalCard()
+                DisclosureGroup("This month and last month") {
+                    ForEach([0, -1], id: \.self) { offset in
+                        if let date = Calendar.current.date(byAdding: .month, value: offset, to: today) {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(date, format: .dateTime.month(.wide).year()).font(.headline)
+                                ForEach(Array(store.data.monthSummary(date, calendar: .current).enumerated()), id: \.offset) { line in
+                                    Text(line.element)
+                                }
+                            }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 6)
+                        }
+                    }
+                }.petalCard()
                 AreaCard(areas: store.data.practiceByArea(days: AreaCard.days, today: today, calendar: .current))
                 FlexibilityCard()
                 VStack(alignment: .leading, spacing: 14) {
@@ -161,7 +173,7 @@ struct HistoryEditor: View {
             }.scrollContentBackground(.hidden).background(Petal.background)
                 .navigationTitle("Session journal").navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }; ToolbarItem(placement: .confirmationAction) { Button("Save") { store.updateRecord(record); dismiss() } } }
-                .confirmationDialog("Delete this journal entry?", isPresented: $confirmDelete, titleVisibility: .visible) { Button("Delete", role: .destructive) { store.data.history.removeAll { $0.id == record.id }; store.save(); dismiss() } }
+                .confirmationDialog("Delete this journal entry?", isPresented: $confirmDelete, titleVisibility: .visible) { Button("Delete", role: .destructive) { store.data.history.removeAll { $0.id == record.id }; if store.save(), store.checkpoint?.id == record.id { store.discardCheckpoint() }; dismiss() } }
         }.tint(Petal.rose).interactiveDismissDisabled(record.note != original.note || record.feeling != original.feeling)
     }
 }

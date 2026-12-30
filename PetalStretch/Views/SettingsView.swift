@@ -34,26 +34,28 @@ struct SettingsView: View {
                     Toggle("Speak stretch names on screen", isOn: $store.data.preferences.voice)
                     Toggle("Gentle haptics on screen", isOn: $store.data.preferences.haptics)
                     Toggle("Keep screen awake", isOn: $store.data.preferences.keepAwake)
-                } header: { Text("Your timer") } footer: { Text("Timer preferences apply to the next session. Chimes follow media volume, including when your phone is in Silent mode.") }
-                if store.data.preferences.voice { VoiceOptions() }
-                Section {
                     Toggle("Background tone & media controls (optional)", isOn: $store.data.preferences.ambient)
+                    DisclosureGroup("How lock-screen audio works") {
                     Text("Off by default: stretches are quiet between transition cues. Enable this only if you want a continuous audible tone and lock-screen media controls.")
                     Text("On: a soft audible background tone plays throughout the session. Cues are part of that track, and the lock-screen media controls let you pause, resume or skip. Use your iPhone’s volume controls.")
                     Text("Off: the timer catches up when you reopen the app. Background transitions use local notifications, which can be delayed or silenced by iOS, Focus or notification settings. Up to 50 upcoming transitions plus the finish alert are queued.")
                     Text("Spoken names and haptics are provided while the app is visible. Calls or disconnected headphones pause audio sessions. Force-quitting the app stops audio.")
-                } header: { Text("When the screen is locked") } footer: { Text("This uses the standard media panel, not a separate Lock Screen widget or Live Activity.") }
-                .font(.subheadline)
+                    }.font(.subheadline)
+                } header: { Text("Timer and audio") } footer: { Text("Changes apply to the next session. Chimes follow media volume, including in Silent mode.") }
+                if store.data.preferences.voice { VoiceOptions() }
                 Section("A gentle intention") { Stepper("\(countText(store.data.preferences.weeklyGoal, "session")) per week", value: $store.data.preferences.weeklyGoal, in: 1...14) }
                 Section {
-                    Toggle("Daily reminder", isOn: $store.data.preferences.reminderEnabled)
+                    Toggle("Stretch reminders", isOn: $store.data.preferences.reminderEnabled)
                     DatePicker("Time", selection: $reminderDate, displayedComponents: .hourAndMinute).disabled(!store.data.preferences.reminderEnabled)
                     Toggle("Only on days I’ve planned", isOn: Binding(get: { store.data.preferences.remindOnPlannedDays == true }, set: { store.data.preferences.remindOnPlannedDays = $0 }))
                         .disabled(!store.data.preferences.reminderEnabled)
+                    if store.data.preferences.reminderEnabled && store.data.preferences.remindOnPlannedDays == true {
+                        WeekdayTimes()
+                    }
                     Button("Open iPhone notification settings") { if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) } }
                 } header: { Text("Make a little space") } footer: {
-                    Text(store.data.preferences.remindOnPlannedDays == true && store.data.plan.isEmpty
-                         ? "Your week has no plan yet, so the reminder comes every day. Tap Plan your week on the Routines page to choose days."
+                    Text(store.data.preferences.remindOnPlannedDays == true && store.data.cleanedPlan().isEmpty
+                         ? "Reminders are paused until you plan a day. Tap Plan your week on the Routines page to choose days."
                          : "On planned days, the reminder says which routines you chose. It stays away on a day you’ve already done them. Changes take effect straight away.")
                 }
                 Section {
@@ -75,6 +77,9 @@ struct SettingsView: View {
                     Text("Your routines, selected photos, flexibility check-ins and journal are saved locally. Linked images load from their original websites, and web/video references open when tapped. No account is required. Export a copy before deleting the app or changing its bundle identifier.").font(.footnote).foregroundStyle(Petal.muted)
                     Link("General stretching guidance · NHS", destination: URL(string: "https://www.nhs.uk/live-well/exercise/how-to-stretch-after-exercising/")!)
                 }
+                if !(store.data.deletedRoutines ?? []).isEmpty {
+                    Section { NavigationLink("Recently deleted routines") { DeletedRoutines() } }
+                }
                 Section { Button("Clear session history", role: .destructive) { clearHistory = true }.disabled(store.data.history.isEmpty) }
             }.petalRows()
         }
@@ -86,7 +91,7 @@ struct SettingsView: View {
         }
         .onChange(of: store.data.preferences) { old, new in
             store.save()
-            if old.reminderEnabled != new.reminderEnabled { applyReminder() }
+            if old.reminderEnabled != new.reminderEnabled || old.remindOnPlannedDays != new.remindOnPlannedDays || old.weekdayMinutes != new.weekdayMinutes { applyReminder() }
         }
         .onChange(of: reminderDate) {
             let parts = Calendar.current.dateComponents([.hour, .minute], from: reminderDate)
@@ -124,10 +129,12 @@ struct SettingsView: View {
         } message: { backup in
             let missing = backup.missingPhotoCount
             let warning = missing > 0 ? " This file is missing \(countText(missing, "check-in photo"))." : ""
-            Text("The backup has \(countText(backup.data.routines.count, "routine")), \(backup.data.history.count) journal \(backup.data.history.count == 1 ? "entry" : "entries") and \(countText(backup.data.flex.entries.count, "flexibility check-in")).\(warning) It replaces your current routines, plan, moves, check-ins, journal and settings.")
+            let names = backup.data.routines.prefix(3).map(\.name).joined(separator: ", ")
+            let photos = (backup.data.allRoutines.flatMap(\.steps) + backup.data.moves).filter { $0.photoData != nil }.count + (backup.photos?.count ?? 0)
+            Text("\(names)\n\(photos) photos, \(backup.data.deletedRoutines?.count ?? 0) deleted routines, \(backup.data.moves.count) saved moves, \(backup.data.cleanedPlan().count) planned sessions.\nThe backup has \(countText(backup.data.routines.count, "routine")), \(backup.data.history.count) journal \(backup.data.history.count == 1 ? "entry" : "entries") and \(countText(backup.data.flex.entries.count, "flexibility check-in")).\(warning) It replaces your current routines, plan, moves, check-ins, journal and settings.")
         }
         .confirmationDialog("Clear all session history?", isPresented: $clearHistory, titleVisibility: .visible) {
-            Button("Clear history", role: .destructive) { store.data.history = []; store.save() }
+            Button("Clear history", role: .destructive) { store.data.history = []; if store.save() && !session.active { store.discardCheckpoint() } }
         } message: { Text("This removes your journal, streak and progress totals. Your routines and flexibility check-ins stay saved.") }
         .alert("Cygne Élégant", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) { Button("OK") { notice = nil } } message: { Text(notice ?? "") }
     }
@@ -255,5 +262,48 @@ private struct BariStoreUpdates: View {
         } catch {
             message = "Couldn’t check for updates. Try again later or check BariStore."
         }
+    }
+}
+
+private struct WeekdayTimes: View {
+    @EnvironmentObject var store: AppStore
+    private var weekdays: [Int] { Set(store.data.cleanedPlan().map(\.weekday)).sorted() }
+    private func time(_ day: Int) -> Binding<Date> {
+        Binding(get: {
+            let prefs = store.data.preferences
+            let value = prefs.weekdayMinutes?[day] ?? (prefs.reminderHour * 60 + prefs.reminderMinute)
+            return Calendar.current.date(from: DateComponents(hour: value / 60, minute: value % 60)) ?? Date()
+        }, set: { date in
+            var times = store.data.preferences.weekdayMinutes ?? [:]
+            times[day] = Calendar.current.component(.hour, from: date) * 60 + Calendar.current.component(.minute, from: date)
+            store.data.preferences.weekdayMinutes = times
+        })
+    }
+    var body: some View {
+        if !weekdays.isEmpty {
+            DisclosureGroup("Times for planned days") {
+                ForEach(weekdays, id: \.self) { day in
+                    DatePicker(Calendar.current.weekdaySymbols[day - 1], selection: time(day), displayedComponents: .hourAndMinute)
+                }
+                Button("Use the same time every day") { store.data.preferences.weekdayMinutes = nil }
+            }
+        }
+    }
+}
+
+private struct DeletedRoutines: View {
+    @EnvironmentObject var store: AppStore
+    @State private var erasing: Routine?
+    var body: some View {
+        List(store.data.deletedRoutines ?? []) { item in
+            Menu(item.name) {
+                Button("Restore routine") { store.resolveDeleted(item.id, restore: true) }
+                Button("Erase permanently", role: .destructive) { erasing = item }
+            }
+        }.navigationTitle("Recently deleted")
+            .alert("Erase this routine permanently?", isPresented: Binding(get: { erasing != nil }, set: { if !$0 { erasing = nil } }), presenting: erasing) { item in
+                Button("Erase", role: .destructive) { store.resolveDeleted(item.id, restore: false) }
+                Button("Cancel", role: .cancel) {}
+            } message: { item in Text(item.name) }
     }
 }

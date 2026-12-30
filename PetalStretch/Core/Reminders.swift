@@ -29,15 +29,21 @@ struct Reminder: Equatable {
 extension AppData {
     var reminders: [Reminder] { reminders(now: Date(), calendar: .current) }
 
-    /// The reminders the settings and the weekly plan ask for. Without a plan, planned days means every day.
+    /// The reminders the settings and the weekly plan ask for. Planned-only reminders pause when the plan is empty.
     /// Today’s is left out once its stretching is done.
     func reminders(now: Date, calendar: Calendar) -> [Reminder] {
         guard preferences.reminderEnabled else { return [] }
         let hour = preferences.reminderHour, minute = preferences.reminderMinute
         let planned = preferences.remindOnPlannedDays == true ? cleanedPlan() : []
+        if preferences.remindOnPlannedDays == true && planned.isEmpty { return [] }
+        func time(_ weekday: Int) -> (Int, Int) {
+            guard !planned.isEmpty, let value = preferences.weekdayMinutes?[weekday],
+                  (0..<1440).contains(value) else { return (hour, minute) }
+            return (value / 60, value % 60)
+        }
         let everyDay = Reminder(hour: hour, minute: minute, words: "Your stretching routine is ready whenever you are.")
         let today = calendar.component(.weekday, from: now)
-        let stillToCome = (hour, minute) > (calendar.component(.hour, from: now), calendar.component(.minute, from: now))
+        let stillToCome = time(today) > (calendar.component(.hour, from: now), calendar.component(.minute, from: now))
         let done = history.filter { $0.counts && calendar.isDate($0.date, inSameDayAs: now) }
 
         let weekly: [Reminder]
@@ -51,7 +57,7 @@ extension AppData {
                 let names = planned.filter { $0.weekday == weekday }.compactMap { item in routines.first { $0.id == item.routineID }?.name }
                 guard let first = names.first else { return nil }
                 let words = names.count == 1 ? first : names.count == 2 ? "\(first) and \(names[1])" : "\(first) and \(names.count - 1) more"
-                return Reminder(weekday: weekday, hour: hour, minute: minute, words: "Planned for today: \(words).")
+                return Reminder(weekday: weekday, hour: time(weekday).0, minute: time(weekday).1, words: "Planned for today: \(words).")
             }
             let forToday = planned.filter { $0.weekday == today }.compactMap { item in routines.first { $0.id == item.routineID } }
             todayIsDone = !forToday.isEmpty && forToday.allSatisfy { routine in

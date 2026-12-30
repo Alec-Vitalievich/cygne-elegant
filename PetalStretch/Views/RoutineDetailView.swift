@@ -30,6 +30,12 @@ struct RoutineDetailView: View {
                         TimingPills(routine: routine)
                         Button { session.start(routine, store: store) } label: { Label(session.active ? "Return to session" : "Begin stretching", systemImage: "play.fill") }.buttonStyle(PetalButtonStyle())
                         if !session.active {
+                            if routine.gentle.totalSeconds < routine.totalSeconds {
+                                Button("Gentle day · \(durationText(routine.gentle.totalSeconds))") {
+                                    session.start(routine.gentle, store: store, fitted: true)
+                                }.buttonStyle(PetalButtonStyle(secondary: true))
+                                    .accessibilityHint("Shortens holds for this session only")
+                            }
                             if let longer = store.data.readyForLonger(routine) { LongerHoldsCard(routine: routine, longer: longer) }
                             FitTimeCard(routine: routine)
                         }
@@ -46,6 +52,13 @@ struct RoutineDetailView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
+                    if let routine, routine.hideProgression == true {
+                        Button("Show longer hold suggestions") {
+                            var copy = routine
+                            copy.hideProgression = nil
+                            store.upsert(copy)
+                        }
+                    }
                     Button("Edit routine", systemImage: "pencil") { edit = true }
                     Button("Toggle favourite", systemImage: "heart") { store.favorite(routineID) }
                     Button("Duplicate", systemImage: "plus.square.on.square") { if let routine { store.upsert(routine.duplicated()) } }
@@ -58,7 +71,7 @@ struct RoutineDetailView: View {
         }
         .confirmationDialog("Delete this routine?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete routine", role: .destructive) { if let routine { store.delete(routine) }; dismiss() }
-        } message: { Text("Your previous sessions will stay in your history.") }
+        } message: { Text("Restore this routine in Settings under Recently deleted. Journal entries stay saved. Planned days will be removed.") }
     }
 }
 
@@ -114,6 +127,11 @@ struct LongerHoldsCard: View {
             Text("You’ve finished this routine a few times now. You could stay \(Routine.growth) seconds longer in each stretch, from \(routine.holdTimesText) to \(longer.holdTimesText).")
                 .font(.subheadline).foregroundStyle(Petal.muted).fixedSize(horizontal: false, vertical: true)
             Button { store.upsert(longer) } label: { Label("Hold \(Routine.growth) seconds longer", systemImage: "plus") }.buttonStyle(PetalButtonStyle(secondary: true))
+            Button("Stop suggesting longer holds for this routine") {
+                var copy = routine
+                copy.hideProgression = true
+                store.upsert(copy)
+            }.font(.subheadline)
             Button { store.keepHolds(routine) } label: { Text("Not yet").font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle()) }
                 .buttonStyle(.plain).foregroundStyle(Petal.rose)
         }.frame(maxWidth: .infinity, alignment: .leading).petalCard()

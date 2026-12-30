@@ -95,7 +95,7 @@ extension AppData {
     /// Validates data from the saved file or a backup, then upgrades it to the current version.
     func checked() throws -> AppData {
         guard (1...AppData.currentVersion).contains(version) else { throw TransferError.issue("This data was saved by a newer version. Update Cygne Élégant before editing it.") }
-        guard routines.allSatisfy({ $0.validationError == nil }), Set(routines.map(\.id)).count == routines.count else {
+        guard allRoutines.allSatisfy({ $0.validationError == nil }), Set(allRoutines.map(\.id)).count == allRoutines.count else {
             throw TransferError.issue("The saved routines could not be validated.")
         }
         guard Set(moves.map(\.id)).count == moves.count,
@@ -119,6 +119,7 @@ extension AppData {
             }
         }
         var copy = self
+        copy.preferences.weekdayMinutes = preferences.weekdayMinutes?.filter { (1...7).contains($0.key) && (0..<1440).contains($0.value) }
         copy.migrateToCurrentVersion()
         copy.flexibility = flexibility?.cleaned()
         if weeklyPlan != nil { copy.plan = cleanedPlan() }
