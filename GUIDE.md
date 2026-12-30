@@ -1,4 +1,4 @@
-# Cygne Élégant · 2.10.1
+# Cygne Élégant · 2.11.0
 
 Open **START-HERE.html** for the illustrated update guide and side-order preview. The target and project are still called PetalStretch. The iPhone display name is **Cygne Élégant**. The project targets iOS 17 or later. No third-party dependencies are needed.
 
@@ -24,6 +24,14 @@ Open a routine and choose your minutes under **Fit my time**. Use the plus and m
 - Holds go no lower than 10 seconds and at most double, up to 2 minutes, unless you set a shorter or longer time yourself. Up to two extra rounds can be added.
 - If a routine can’t be that short or that long, the app says so and offers its shortest or longest version.
 - Your saved routine never changes. The journal records the holds and time you actually did, with the length of the version you started. Sessions from before version 2.4 don’t have that note.
+
+## A flow for today
+
+Open **Discover → A flow for today** and choose where and how long. The app picks everyday stretches from the library and orders them from standing to lying down. Splits, bridges and big backbends are left for you to add yourself.
+
+- **Show me another** changes the stretches. There’s also a different flow each day.
+- When one area has had clearly less time than the others in the last four weeks, it’s chosen for you. You can pick another.
+- Nothing is saved until you tap **Add to my routines**. The session still goes in your journal.
 
 ## Longer holds
 

@@ -10,6 +10,7 @@ enum SessionExtrasTests {
         remindersOnceDone()
         longerHolds()
         areas()
+        quickFlows()
     }
 
     private static func holdLonger() {
@@ -162,5 +163,37 @@ enum SessionExtrasTests {
         expect(seconds().isEmpty, "Older sessions have no areas")
         add(0, ["Upper body": 60]); add(27, ["Upper body": 30, "Back & hips": 90, "Something else": 5]); add(28, ["Lower body": 500])
         expect(seconds() == [0, 90, 0, 90], "Every area, over 28 days")
+    }
+
+    private static func quickFlows() {
+        expect(Set(QuickFlow.poses).count == QuickFlow.poses.count && QuickFlow.pool(nil).count == QuickFlow.poses.count, "Every pose is in the library once")
+        for area in [nil] + QuickFlow.areas.map(Optional.some) {
+            for minutes in QuickFlow.minutes {
+                for variation in 0..<30 {
+                    let flow = QuickFlow.make(area: area, minutes: minutes, variation: variation), poses = flow.steps.map(\.pose)
+                    expect(flow.validationError == nil && flow.steps.count >= 3 && Set(poses).count == poses.count, "A flow that can start")
+                    expect(flow.totalSeconds <= minutes * 60 && flow.totalSeconds >= minutes * 60 - 45, "Fills the time: \(flow.name) \(flow.totalSeconds)")
+                    expect(flow.steps.allSatisfy { (15...60).contains($0.seconds) }, "Comfortable holds: \(flow.name) \(flow.holdTimesText)")
+                    expect(poses == QuickFlow.poses.filter(poses.contains), "Standing first, lying down last")
+                    if let area { expect(flow.steps.allSatisfy { $0.area == area }, "Only that area") }
+                    else { expect(Set(flow.steps.map(\.area)).isSuperset(of: QuickFlow.areas), "Every area gets a turn") }
+                    expect(QuickFlow.make(area: area, minutes: minutes, variation: variation).steps.map(\.pose) == poses, "Repeatable")
+                    if QuickFlow.hasOthers(flow, area: area) {
+                        expect(QuickFlow.another(after: flow, area: area, minutes: minutes, variation: variation).routine.steps.map(\.pose) != poses, "Another one differs")
+                    }
+                }
+            }
+        }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Australia/Adelaide")!
+        let today = calendar.date(from: DateComponents(year: 2026, month: 12, day: 30, hour: 9))!
+        func least(_ areas: [String: Int]) -> BodyArea? {
+            AppData(routines: [], history: [SessionRecord(routineName: "One", date: today, practicedSeconds: 60, completedHolds: 1, totalHolds: 1, finished: true, areaSeconds: areas)]).leastPracticedArea(today: today, calendar: calendar)
+        }
+        expect(least(["Upper body": 400, "Lower body": 300, "Back & hips": 100]) == .back, "The one that had least")
+        expect(least(["Upper body": 400, "Lower body": 300]) == .back, "None at all counts")
+        expect(least(["Upper body": 400]) == nil, "Two with none are a tie")
+        expect(least(["Upper body": 400, "Lower body": 350, "Back & hips": 300]) == nil, "Close together")
+        expect(least(["Upper body": 100, "Lower body": 50]) == nil, "Too little to tell")
     }
 }

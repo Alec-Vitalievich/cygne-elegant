@@ -2,7 +2,7 @@
 
 # Cygne Élégant
 
-**iPhone · iOS 17+ · SwiftUI · v2.10.1**
+**iPhone · iOS 17+ · SwiftUI · v2.11.0**
 
 [Interactive preview](https://alec-vitalievich.github.io/cygne-elegant/) · [BariStore & updates](https://alec-vitalievich.github.io/cygne-elegant/#install) · [Download source ZIP](https://github.com/Alec-Vitalievich/cygne-elegant/archive/refs/heads/main.zip) · [Install](#install) · [User guide](GUIDE.md) · [Release notes](CHANGELOG.md)
 
@@ -15,6 +15,7 @@ In **Discover**, select **Lunge duet** and tap **Add to my routines** for an edi
 - **Build a library.** Start with 47 illustrated moves or save your own notes and photos for later routines.
 - **Set the pace.** Choose preparation time, holds, transitions and rounds. Try the [22-second timer check](Examples/Timer-Check.json) to test the cues.
 - **Try a flow.** Start one of ten starter flows straight away, or add it to change every detail.
+- **Have one made for you.** Choose an area and a few minutes under **A flow for today**, and start.
 - **Fit your time.** Pick the minutes you have and start a shorter or longer version. Your saved routine stays the same.
 - **See your practice days.** Browse a month at a time under **Progress** and tap a day for its sessions.
 - **Grow slowly.** After a few sessions, a routine offers slightly longer holds. **Progress** shows which parts of your body you’ve stretched.

@@ -10,6 +10,7 @@ struct DayPractice: Identifiable {
 @MainActor
 struct ProgressViewScreen: View {
     @EnvironmentObject private var store: AppStore
+    @Environment(\.dynamicTypeSize) private var textSize
     @State private var selected: SessionRecord?
     @State private var today = Date()
     // Nil is the current month.
@@ -43,7 +44,10 @@ struct ProgressViewScreen: View {
                     Text("The last seven days").font(.headline)
                     Chart(days) { day in BarMark(x: .value("Day", day.date, unit: .day), y: .value("Minutes", day.minutes)).foregroundStyle(Petal.rose.gradient).cornerRadius(5) }
                         .chartXAxis { AxisMarks(values: .stride(by: .day)) { value in AxisValueLabel(format: .dateTime.weekday(.narrow)) } }
-                        .chartYAxisLabel("Minutes").frame(height: 160)
+                        // Very large numbers need more room between them.
+                        .chartYAxis { AxisMarks(values: .automatic(desiredCount: textSize.isAccessibilitySize ? 2 : 5)) }
+                        .chartYAxisLabel("Minutes").frame(height: textSize.isAccessibilitySize ? 240 : 160)
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                         .accessibilityLabel("Stretching time for the past seven days")
                 }.petalCard()
                 AreaCard(areas: store.data.practiceByArea(days: AreaCard.days, today: today, calendar: .current))

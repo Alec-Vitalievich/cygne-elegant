@@ -30,6 +30,19 @@ struct LibraryView: View {
                         Image(systemName: "chevron.right").font(.caption)
                     }.petalCard()
                 }.buttonStyle(.plain)
+                if search.isEmpty {
+                    NavigationLink { QuickFlowView() } label: {
+                        HStack(spacing: 14) {
+                            Image(systemName: "wand.and.stars").font(.title3).foregroundStyle(Petal.rose)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("A flow for today").font(.headline).foregroundStyle(Petal.ink)
+                                Text("Choose an area and a time, and start").font(.caption).foregroundStyle(Petal.muted)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.caption)
+                        }.petalCard()
+                    }.buttonStyle(.plain)
+                }
                 if !starters.isEmpty {
                     SectionTitle(title: "A place to start", subtitle: "Try a flow now, or add it and adjust every detail.")
                     StarterRow(flows: starters)

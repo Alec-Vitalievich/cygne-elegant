@@ -1,3 +1,11 @@
+# Cygne Élégant 2.11.0
+
+A flow made for today.
+
+- **Discover → A flow for today** puts a flow together from the library. Choose an area, or a bit of everything, and 3, 5, 10 or 15 minutes. Start it straight away, ask for another, or add it to your routines.
+- It suggests the area you’ve stretched least in the last four weeks.
+- With very large text, the numbers beside **The last seven days** no longer overlap.
+
 # Cygne Élégant 2.10.1
 
 - Backups protect files you edited in Files and check for missing photos. A failed restore keeps your current journal and both kinds of photos intact.

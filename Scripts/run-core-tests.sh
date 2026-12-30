@@ -28,6 +28,7 @@ fi
   "$project_dir/PetalStretch/Core/Reminders.swift" \
   "$project_dir/PetalStretch/Core/StretchPhotos.swift" \
   "$project_dir/PetalStretch/Core/Practice.swift" \
+  "$project_dir/PetalStretch/Core/QuickFlow.swift" \
   "$project_dir/Tests/BackupTests.swift" \
   "$project_dir/Tests/FlexibilityTests.swift" \
   "$project_dir/Tests/SessionExtrasTests.swift" \
